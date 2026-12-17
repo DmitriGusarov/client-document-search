@@ -18,10 +18,10 @@ table is emptied before each test.
 
 | ID | Scenario | Priority | Catches |
 | --- | --- | --- | --- |
-| S1 | All fields (`Zoë`, `O'Brien`, `John.Doe@NevisWealth.com`, description, one link) → 201, UUID `id`, every field echoed in snake_case with the email in the case sent, no `Location` header; one row equal to the body | P1 | lost field, camelCase JSON, email normalized, encoding or string-built SQL |
+| S1 | All fields (`Zoë`, `O'Brien`, `John.Doe@NevisWealth.com`, description, one link) → 201, UUID `id`, every field echoed in snake_case with the email in the case sent, no `Location` header; one row equal to the body, with the same `id` | P1 | lost field, wrong `id` returned, camelCase JSON, email normalized, encoding or string-built SQL |
 | S2 | Required fields only, one-character names → 201 with `description: null`, `social_links: []`; row has `{}` | P1 | optional field required, null array stored, a too strict length check |
 | S3 | `social_links: null` → 201 with `[]` | P1 | null passed through |
-| S4 | 400 for: no `first_name`; `last_name` `""`; `last_name` `"   "` | P1 | missing `@NotBlank`, `@NotEmpty` used instead |
+| S4 | 400 for each of `first_name` and `last_name`: missing, `""`, `"   "` | P1 | missing `@NotBlank`, `@NotEmpty` used instead |
 | S5 | 400 for: no `email`; `email` `""`; `email` `"not-an-email"` | P1 | missing `@Email`, or `@Email` alone accepting `""` |
 | S6 | 400 for `social_links` `[null]`, `[""]`, `["  "]`, field reported as `social_links[0]` | P1 | item constraint not applied |
 | S7 | 400 for malformed JSON and for an empty body | P1 | 500 instead of 400 |

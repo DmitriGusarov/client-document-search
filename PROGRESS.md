@@ -5,10 +5,9 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: the init baseline, "Pass the init acceptance
-  checklist on a fresh clone". The init session is complete.
+- Latest verified commit: "Mark F1-create-client passing with its evidence".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator). Needs Docker running for Testcontainers.
+  feature-list validator, 31 tests). Needs Docker running for Testcontainers.
 - Active feature: none
 - Blockers: none. CI has not run yet: the GitHub repository does not exist.
 
@@ -18,6 +17,8 @@ session entries can be deleted once their content is in git history.
       lockfile, Spotless, JaCoCo, Dockerfile and compose, CI workflow,
       ArchUnit rules, harness files, qa-pilot onboarding
       (`docs/qa/project-profile.md`), acceptance checklist on a fresh clone
+- [x] F1-create-client: `POST /clients`, 400 and 409 as ProblemDetail,
+      `scripts/e2e.sh` (evidence in `feature_list.json`)
 
 ## In progress
 
@@ -26,11 +27,11 @@ session entries can be deleted once their content is in git history.
 ## Known issues
 
 - `docs/DEPLOY.md` is named in `CLAUDE.md` but is written in F3;
-  `scripts/e2e.sh` comes with F1 and `./gradlew recordFixtures` with F4.
+  `./gradlew recordFixtures` comes with F4.
 
 ## Next steps
 
-1. F1-create-client (`feature_list.json`).
+1. F2-access-key (`feature_list.json`).
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -65,3 +66,14 @@ These need the human, not the agent:
   correctly from the repo alone.
 - Risk or unresolved issue: CI has not run on GitHub yet.
 - Next best step: F1-create-client.
+
+### 2026-12-17: F1-create-client
+
+- Goal: create clients with `POST /clients`, 400 and 409 as specified.
+- Completed: V1 migration, client domain, ProblemDetail error mapping,
+  `scripts/e2e.sh`, test plan and qa-pilot audit in `docs/qa/`.
+- Verification run and result: see F1 evidence in `feature_list.json`.
+- Risk or unresolved issue: `ARCHITECTURE.md` does not yet say that domain
+  records live in the domain root package (recorded in `DECISIONS.md`);
+  waiting for the human's answer before changing it.
+- Next best step: F2-access-key.

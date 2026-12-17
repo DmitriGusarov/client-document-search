@@ -13,8 +13,16 @@
         "docker compose up --build -d",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "not_started",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-17 ./gradlew check: exit 0, 31 tests, 0 failures (CreateClientTest 20, ArchitectureTest 8, startup 3), at 59e5eec",
+        "2026-12-17 docker compose up --build -d: app healthy; ./scripts/e2e.sh http://localhost:8080 passed twice (create 201, other-case duplicate 409, invalid email 400); with a wrong base URL it fails with exit 1",
+        "Test-first: CreateClientTest failed first on the missing table, then with 404, before any production code",
+        "Mutations: 11 run, 10 fail a test; catching any DataAccessException as 409 is not caught and is out of scope (docs/qa/test-plans/F1-create-client.md)",
+        "qa-pilot audit (docs/qa/audit-report.md): 1 Important and 5 Worth-fixing findings fixed, 1 dropped with reason; the flakiness lens found nothing",
+        "JaCoCo: 100% of instructions and branches in the client and common classes",
+        "Fresh clone of 59e5eec: ./init.sh exit 0"
+      ],
       "notes": [
         "Scope: Flyway V1: the clients table and the unique index on lower(email)",
         "Scope: common: base exceptions, the @ControllerAdvice extending ResponseEntityExceptionHandler, snake_case JSON",
