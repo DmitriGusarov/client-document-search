@@ -25,10 +25,6 @@ command -v java >/dev/null 2>&1 || fail \
   "no java on PATH" \
   "Gradle needs a JDK 17 or newer to run; it then downloads JDK 21 for the build itself" \
   "install any JDK 17+ and re-run ./init.sh"
-command -v python3 >/dev/null 2>&1 || fail \
-  "no python3 on PATH" \
-  "./gradlew check runs scripts/check-feature-list.py" \
-  "install Python 3 and re-run ./init.sh"
 docker info >/dev/null 2>&1 || fail \
   "Docker is not running" \
   "integration tests start Postgres with pgvector through Testcontainers, and dev uses docker compose" \

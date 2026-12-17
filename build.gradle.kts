@@ -78,13 +78,112 @@ tasks.jacocoTestReport {
 }
 
 // feature_list.json is the only source of scope; the harness rules for it are
-// enforced here, not remembered (STA-06 to STA-08).
-val checkFeatureList by tasks.registering(Exec::class) {
+// enforced here, not remembered (harness-rules STA-06 to STA-08).
+val checkFeatureList by tasks.registering {
 	description = "Validates feature_list.json against the harness rules."
 	group = "verification"
-	inputs.files("feature_list.json", "scripts/check-feature-list.py")
-	outputs.upToDateWhen { false }
-	commandLine("python3", "scripts/check-feature-list.py", "feature_list.json")
+	val featureFile = layout.projectDirectory.file("feature_list.json").asFile
+	inputs.file(featureFile)
+	doLast {
+		val states = listOf("not_started", "active", "blocked", "passing")
+		val required = listOf("id", "behavior", "verification", "state", "evidence")
+		val problems = mutableListOf<String>()
+		fun problem(what: String, why: String, fix: String) {
+			problems += "ERROR: $what\nWHY:   $why\nFIX:   $fix\n"
+		}
+		fun isBlank(value: Any?) = when (value) {
+			null -> true
+			is String -> value.isEmpty()
+			is Collection<*> -> value.isEmpty()
+			is Map<*, *> -> value.isEmpty()
+			else -> false
+		}
+
+		val data = try {
+			groovy.json.JsonSlurper().parse(featureFile)
+		} catch (e: Exception) {
+			throw GradleException(
+				"ERROR: cannot read $featureFile: ${e.message}\n" +
+					"WHY:   the feature list must be valid, machine-readable JSON (STA-06)\n" +
+					"FIX:   restore the file from git or fix the JSON syntax",
+			)
+		}
+		val features = (data as? Map<*, *>)?.get("features") as? List<*>
+		if (features.isNullOrEmpty()) {
+			throw GradleException(
+				"ERROR: no \"features\" array found\n" +
+					"WHY:   the feature list is the single source of scope (STA-06)\n" +
+					"FIX:   use the shape {\"features\": [{...}, ...]}",
+			)
+		}
+
+		val seen = mutableSetOf<Any>()
+		val active = mutableListOf<Any>()
+		features.forEachIndexed { index, item ->
+			if (item !is Map<*, *>) {
+				problem(
+					"feature #${index + 1} is not an object",
+					"every feature needs id, behavior, verification, state, evidence (STA-06)",
+					"replace it with an object that has those five fields",
+				)
+				return@forEachIndexed
+			}
+			val id = item["id"]?.takeUnless { isBlank(it) } ?: "#${index + 1}"
+			for (field in required) {
+				if (field !in item) {
+					problem(
+						"feature $id has no \"$field\" field",
+						"a feature without behavior, verification and state cannot be scheduled or judged (STA-06)",
+						"add \"$field\" to feature $id",
+					)
+				}
+			}
+			if (!seen.add(id)) {
+				problem("duplicate feature id $id", "evidence and handoffs refer to features by id", "give each feature a unique id")
+			}
+			if (isBlank(item["behavior"])) {
+				problem(
+					"feature $id has an empty behavior",
+					"the behavior is what tells the agent what to build (STA-06)",
+					"describe the user-visible behavior in one sentence",
+				)
+			}
+			if (isBlank(item["verification"])) {
+				problem(
+					"feature $id has no verification",
+					"without a verification the agent invents its own meaning of \"done\" (STA-06)",
+					"add the exact command or steps that prove the behavior",
+				)
+			}
+			val state = item["state"]
+			if (state != null && state !in states) {
+				problem("feature $id has state \"$state\"", "only four states exist (STA-07)", "use one of: ${states.joinToString()}")
+			}
+			if (state == "active") active += id
+			if (state == "passing" && isBlank(item["evidence"])) {
+				problem(
+					"feature $id is passing with no evidence",
+					"passing is allowed only after verification ran and was recorded (STA-08)",
+					"run the verification for $id, record the result in \"evidence\", or set the state back to \"active\"",
+				)
+			}
+			if (state == "blocked" && isBlank(item["notes"])) {
+				problem("feature $id is blocked with no explanation", "the next session needs to know what the blocker is", "describe the blocker in \"notes\"")
+			}
+		}
+		if (active.size > 1) {
+			problem(
+				"${active.size} features are active: ${active.joinToString()}",
+				"only one feature may be in progress at a time (STA-07)",
+				"finish or block the current feature; set the others back to \"not_started\"",
+			)
+		}
+		if (problems.isNotEmpty()) {
+			throw GradleException("feature_list.json is invalid:\n\n" + problems.joinToString("\n"))
+		}
+		val counts = states.joinToString { state -> "${features.count { (it as Map<*, *>)["state"] == state }} $state" }
+		logger.lifecycle("OK: feature_list.json: ${features.size} features ($counts)")
+	}
 }
 
 tasks.check {

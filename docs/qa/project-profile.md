@@ -33,7 +33,7 @@
 | One class | `./gradlew test --tests '*ArchitectureTest'` |
 | One method | `./gradlew test --tests '*ApplicationStartupTest.servesSwaggerUiWhenStartedWithPlaceholderKey'` |
 | Lint | `./gradlew spotlessCheck` (fix: `./gradlew spotlessApply`) |
-| Full gate (also CI) | `./gradlew check`: Spotless, tests, ArchUnit, `scripts/check-feature-list.py`, JaCoCo report |
+| Full gate (also CI) | `./gradlew check`: Spotless, tests, ArchUnit, `checkFeatureList` (validates `feature_list.json`), JaCoCo report |
 | Coverage report | `build/reports/jacoco/test/html/index.html` (no threshold) |
 | Test results | `build/test-results/test/*.xml`, `build/reports/tests/test/index.html` |
 | Start the app | `docker compose up --build` (port 8080) |

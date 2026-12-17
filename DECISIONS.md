@@ -4,6 +4,23 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: The feature-list validator is a Gradle task
+
+- Decision: `./gradlew checkFeatureList`, defined in `build.gradle.kts` and
+  run by `./gradlew check`, validates `feature_list.json` with the same
+  rules and ERROR / WHY / FIX messages as harness-rules'
+  `templates/scripts/check-feature-list.py`, which is not copied into the
+  repo.
+- Reason: Python was needed only for this one script. Without it the repo has
+  one build tool and one fewer prerequisite, and the check stays where it
+  belongs, in `check`. JSON is read with Gradle's bundled `JsonSlurper`, so no
+  dependency is added.
+- Rejected alternative, and why: the template script as is (an extra
+  Python 3 prerequisite in a Java project); a JUnit test (mixes a process
+  check into the application's tests and its coverage report).
+- Constraint this creates: changes to the template script in harness-rules
+  are ported to the task by hand.
+
 ## 2026-12-17: The app starts with a placeholder or blank OpenAI key (init check)
 
 - Decision: `application.properties` sets

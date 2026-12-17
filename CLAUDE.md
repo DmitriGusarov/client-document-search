@@ -30,8 +30,8 @@ Non-negotiable. Ask the human before doing anything this section forbids.
 
 ## Commands
 
-Prerequisites: a JDK 17+ to run Gradle (it downloads JDK 21 itself), Docker
-running (Testcontainers and compose), Python 3 (feature-list validator).
+Prerequisites: a JDK 17+ to run Gradle (it downloads JDK 21 itself) and
+Docker running (Testcontainers and compose).
 
 | Purpose | Command |
 | --- | --- |
@@ -40,7 +40,7 @@ running (Testcontainers and compose), Python 3 (feature-list validator).
 | Dev (app + Postgres on port 8080) | `docker compose up --build` |
 | Tests | `./gradlew test` |
 | Lint | `./gradlew spotlessCheck` (fix with `./gradlew spotlessApply`) |
-| **Full verification** | `./gradlew check` (Spotless, tests, ArchUnit, feature-list validator, JaCoCo report) |
+| **Full verification** | `./gradlew check` (Spotless, tests, ArchUnit, `checkFeatureList`, JaCoCo report) |
 | End to end (from F1) | `./scripts/e2e.sh <base-url> [access-key]` |
 | Refresh the lockfile after a dependency change | `./gradlew resolveAndLockAll --write-locks` |
 
