@@ -1,0 +1,2 @@
+org.springframework.test.context.TestExecutionListener=\
+  com.nevis.searchservice.fakeai.FakeOpenAiResetListener

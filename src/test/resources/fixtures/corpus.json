@@ -1,0 +1,52 @@
+{
+  "clients": [
+    {
+      "first_name": "Lena",
+      "last_name": "Keller",
+      "email": "lena.keller@neviswealth.com",
+      "description": "Long-standing private client; balanced mandate, family office relationship.",
+      "social_links": [
+        "https://www.linkedin.com/in/lena-keller-example"
+      ],
+      "documents": [
+        {
+          "title": "Employment contract",
+          "content": "Employment contract between Alpine Robotics AG, Zurich, and Lena Keller.\n\nPosition: Head of Finance, starting 1 March, permanent contract.\nSalary: CHF 185,000 gross per year, paid in thirteen monthly instalments, plus a performance bonus of up to 20 percent.\nWorking time: 42 hours per week; 25 days of paid holiday per year.\nNotice period: three months to the end of a month after the probation period of three months.\nThe contract is governed by Swiss law."
+        },
+        {
+          "title": "Investment review Q3",
+          "content": "Quarterly investment review for the Keller family portfolio, third quarter. This review covers performance, allocation, risk and the actions agreed with the client during the meeting held at the NevisWealth office in Zurich.\n\nPerformance. The portfolio returned 3.8 percent over the quarter against 3.1 percent for the blended benchmark of sixty percent global equities and forty percent investment-grade bonds. Year to date the return is 9.4 percent net of fees. Equities contributed most of the gain, led by global technology and healthcare holdings, while Swiss franc bonds were flat as yields moved sideways.\n\nAllocation. Equities stand at 62 percent, slightly above the 60 percent target after the rally. Fixed income is 31 percent, split between Swiss government bonds, euro investment-grade corporates and a short-duration US Treasury fund. Cash and money market funds are 4 percent, and the remaining 3 percent is held in a gold exchange-traded fund as a hedge against inflation and currency shocks.\n\nRisk. Portfolio volatility over the last twelve months was 8.2 percent, inside the moderate risk profile agreed in the investment policy statement. The largest single position is a global equity index fund at 18 percent. Currency exposure is 55 percent Swiss franc, 25 percent US dollar and 20 percent euro; the dollar exposure in bonds is fully hedged.\n\nIncome and costs. Dividends and coupons paid during the quarter totalled CHF 14,250 and were reinvested according to the target weights. The all-in cost of the mandate, including fund fees and custody, is 0.86 percent per year.\n\nActions agreed. First, rebalance equities back to 60 percent by selling part of the technology allocation. Second, extend the duration of the Swiss bond sleeve by two years to lock in current yields. Third, review the pillar 3a contribution before year end so that the full allowance is used. Fourth, schedule an estate planning conversation with the family lawyer in the first quarter.\n\nOutlook. We expect growth to slow moderately next year, with central banks cutting rates gradually. We therefore keep the balanced stance, favour quality companies with strong balance sheets, and keep enough liquidity to take advantage of market corrections. The next review is scheduled for January."
+        }
+      ]
+    },
+    {
+      "first_name": "Marco",
+      "last_name": "Bianchi",
+      "email": "marco.bianchi@example.com",
+      "description": "New client, moved to Zurich from Milan this year.",
+      "social_links": [],
+      "documents": [
+        {
+          "title": "Electricity bill March",
+          "content": "ewz Elektrizitaetswerk der Stadt Zuerich\nCustomer: Marco Bianchi, Seefeldstrasse 42, 8008 Zuerich\nCustomer number 4471-2209\nBilling period: 1 March to 31 March\nConsumption: 212 kWh\nAmount due: CHF 68.40, payable by 30 April.\nThank you for paying on time."
+        },
+        {
+          "title": "Passport scan",
+          "content": "Repubblica Italiana - Passaporto / Passport\nSurname: Bianchi\nGiven names: Marco\nNationality: Italiana\nDate of birth: 14 June 1986\nPlace of birth: Milano\nPassport number: YA1234567\nDate of issue: 2 February 2021\nDate of expiry: 1 February 2031\nIssuing authority: Questura di Milano"
+        },
+        {
+          "title": "Bank statement April",
+          "content": "Zurich Cantonal Bank - Account statement April\nAccount holder: Marco Bianchi\nIBAN: CH93 0070 0110 0012 3456 7\nOpening balance: CHF 12,430.15\n3 April  Salary Alpine Robotics AG  +9,850.00\n8 April  Rent Seefeldstrasse 42  -2,400.00\n15 April  Payment to Studio Rossi, invoice INV-2024-0117  -1,280.00\n22 April  Health insurance premium  -412.30\nClosing balance: CHF 18,187.85"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    "NevisWealth",
+    "address proof",
+    "identity document",
+    "invoice INV-2024-0117",
+    "salary and notice period",
+    "portfolio performance"
+  ]
+}

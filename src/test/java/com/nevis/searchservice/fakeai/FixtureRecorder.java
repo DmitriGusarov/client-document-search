@@ -1,0 +1,143 @@
+package com.nevis.searchservice.fakeai;
+
+import com.nevis.searchservice.ai.AiUnavailableException;
+import com.nevis.searchservice.ai.Chunk;
+import com.nevis.searchservice.ai.Chunker;
+import com.nevis.searchservice.ai.ChunkingProperties;
+import com.nevis.searchservice.ai.EmbeddingGateway;
+import com.nevis.searchservice.ai.Enrichment;
+import com.nevis.searchservice.ai.EnrichmentGateway;
+import com.nevis.searchservice.common.OpenAiKeys;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.embedding.EmbeddingResponse;
+import org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration;
+import org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration;
+import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
+import org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Calls the real OpenAI models for every text the document pipeline and the search send for the
+ * corpus, and writes the answers to the recordings file. Run only by the human through {@code
+ * ./gradlew recordFixtures}: it needs a real key and costs money (docs/TESTING.md).
+ */
+public final class FixtureRecorder {
+
+  private FixtureRecorder() {}
+
+  public static void main(String[] args) throws IOException {
+    String key = System.getenv("OPENAI_API_KEY");
+    if (!OpenAiKeys.isUsable(key)) {
+      System.err.println(
+          """
+          ERROR: OPENAI_API_KEY is not set.
+          WHY:   the recorder calls the real OpenAI models to record their answers.
+          FIX:   export OPENAI_API_KEY in this shell, then run ./gradlew recordFixtures again.""");
+      System.exit(1);
+    }
+    var corpus = Corpus.read(Path.of(args[0]));
+    try (var context = openAiContext(key)) {
+      var chunking =
+          Binder.get(context.getEnvironment())
+              .bindOrCreate("app.chunking", ChunkingProperties.class);
+      var recordings =
+          record(
+              corpus,
+              context.getBean(EmbeddingModel.class),
+              context.getBean(ChatModel.class),
+              chunking);
+      recordings.write(Path.of(args[1]));
+      System.out.printf(
+          "Recorded %d embeddings and %d chat answers into %s%n",
+          recordings.embeddings().size(), recordings.chat().size(), args[1]);
+    }
+  }
+
+  /** Spring AI's OpenAI models as the app configures them, with no database and no fakes. */
+  public static ConfigurableApplicationContext openAiContext(String apiKey) {
+    return new SpringApplicationBuilder(OpenAiModels.class)
+        .web(WebApplicationType.NONE)
+        .logStartupInfo(false)
+        .run("--spring.ai.openai.api-key=" + apiKey);
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ImportAutoConfiguration({
+    SpringAiRetryAutoConfiguration.class,
+    ToolCallingAutoConfiguration.class,
+    OpenAiEmbeddingAutoConfiguration.class,
+    OpenAiChatAutoConfiguration.class
+  })
+  static class OpenAiModels {}
+
+  /**
+   * Runs the corpus through the real gateways and chunker, so the recorded inputs are exactly the
+   * texts the app sends: enrichment, every chunk's embedded text, and every query.
+   */
+  public static Recordings record(
+      Corpus corpus,
+      EmbeddingModel embeddingModel,
+      ChatModel chatModel,
+      ChunkingProperties chunking) {
+    Map<String, float[]> embeddings = new TreeMap<>();
+    Map<String, String> chat = new TreeMap<>();
+    var embeddingGateway = new EmbeddingGateway(recording(embeddingModel, embeddings), "recording");
+    var enrichmentGateway =
+        new EnrichmentGateway(
+            prompt -> {
+              var response = chatModel.call(prompt);
+              chat.put(Recordings.chatKey(prompt), response.getResult().getOutput().getText());
+              return response;
+            },
+            "recording");
+    var chunker = new Chunker(chunking);
+    for (var document : corpus.documents()) {
+      Enrichment enrichment = null;
+      try {
+        enrichment = enrichmentGateway.enrich(document.title(), document.content());
+      } catch (AiUnavailableException e) {
+        System.err.println(
+            "Enrichment of \"" + document.title() + "\" failed, recorded as is: " + e.getMessage());
+      }
+      var chunks = chunker.chunk(document.title(), document.content(), enrichment);
+      embeddingGateway.embed(chunks.stream().map(Chunk::embeddingText).toList());
+    }
+    corpus.queries().forEach(embeddingGateway::embed);
+    return new Recordings(embeddings, chat);
+  }
+
+  private static EmbeddingModel recording(EmbeddingModel delegate, Map<String, float[]> into) {
+    return new EmbeddingModel() {
+      @Override
+      public EmbeddingResponse call(EmbeddingRequest request) {
+        var response = delegate.call(request);
+        for (int i = 0; i < response.getResults().size(); i++) {
+          into.put(request.getInstructions().get(i), response.getResults().get(i).getOutput());
+        }
+        return response;
+      }
+
+      @Override
+      public float[] embed(Document document) {
+        throw new UnsupportedOperationException("the gateways embed text only");
+      }
+
+      @Override
+      public int dimensions() {
+        return EmbeddingGateway.DIMENSIONS;
+      }
+    };
+  }
+}

@@ -190,6 +190,20 @@ val checkFeatureList by tasks.registering {
 	}
 }
 
+// Human only: calls OpenAI with the key in OPENAI_API_KEY and costs money (docs/TESTING.md).
+// Rewrites the recordings that the test fakes serve; run it after any change to chunking,
+// the enrichment prompt, a model or the corpus, then run ./gradlew check.
+tasks.register<JavaExec>("recordFixtures") {
+	group = "verification"
+	description = "Records real OpenAI outputs for the test corpus (needs OPENAI_API_KEY; costs money)."
+	classpath = sourceSets["test"].runtimeClasspath
+	mainClass.set("com.nevis.searchservice.fakeai.FixtureRecorder")
+	args(
+		"src/test/resources/fixtures/corpus.json",
+		"src/test/resources/fixtures/openai-recordings.json",
+	)
+}
+
 tasks.check {
 	dependsOn(tasks.jacocoTestReport, checkFeatureList)
 }

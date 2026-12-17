@@ -20,7 +20,7 @@ class DemoStartupCheck {
           "The demo profile needs app.security.access-key (APP_SECURITY_ACCESS_KEY); without it"
               + " the API would be open on a public address.");
     }
-    if (openAiKey.isBlank() || openAiKey.strip().equals("not-set")) {
+    if (!OpenAiKeys.isUsable(openAiKey)) {
       throw new IllegalStateException(
           "The demo profile needs a real OpenAI key in OPENAI_API_KEY; without it document"
               + " creation returns 503.");

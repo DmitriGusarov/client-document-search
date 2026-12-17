@@ -4,6 +4,52 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: AI gateways, chunker and fixture details (F4)
+
+- Decision:
+  - Models are pinned in `application.properties`: `text-embedding-3-small`
+    and `gpt-5-mini` (Spring AI 2.1's default chat model, pinned so a
+    library upgrade cannot change it under the recordings).
+  - `Chunker` sets `minChunkLengthToEmbed` to 1 and `keepSeparator` to
+    true. The profile chunk is `Summary: ...`, `Type: ...`, `Tags: a, b`
+    on three lines, has index 0 of kind `profile`, and its embedded text
+    carries no title; content chunks are indexed from 0.
+  - Enrichment output with a blank summary, type or tag, or with fewer than
+    3 or more than 8 tags, is a failure like a failed call; it is not
+    trimmed or repaired.
+  - The real-key rule lives in `common.OpenAiKeys`, used by both gateways
+    and `DemoStartupCheck` (the constraint from the F2 entry). The startup
+    warning comes from `EmbeddingGateway`'s constructor, a bean in every
+    context.
+  - Chat recordings are keyed by the whole prompt (role and text of every
+    message, line breaks normalized to `\n`); embeddings by the exact
+    text. Spring AI 2.1 appends the structured-output format and JSON
+    schema to the user message and sends no request options, so a prompt
+    or schema change changes the key. The fakes count one call per model
+    request.
+  - The fakes are a plain `@Configuration` in test sources, so component
+    scanning puts them into every Spring Boot test; a
+    `TestExecutionListener` in `META-INF/spring.factories` resets them
+    after each test.
+  - The recorder runs the real `Chunker` and gateways over the corpus, so
+    it records exactly the texts the app sends. A failed enrichment during
+    recording is recorded as it is, and the document's chunks are recorded
+    without a profile.
+- Reason: Spring AI's defaults drop content under 5 characters, turn line
+  breaks into spaces and use no overlap; each would break a requirement
+  (C1, C6, C3 in the F4 test plan). Keying chat by the whole prompt makes
+  any prompt change fail loudly instead of replaying a stale answer.
+  Recording through the app's own code keeps the recorder and the app from
+  drifting apart (test R1).
+- Rejected alternative, and why: trimming extra tags (hides a prompt or
+  model problem); a hand-written recorder that rebuilds the prompts (drifts
+  from the gateways); `@MockitoBean` for the models (TESTING.md allows only
+  these two fakes and asks for recorded outputs).
+- Constraint this creates: changing `EnrichmentGateway.INSTRUCTIONS`, the
+  user message format, the chunk settings or a model invalidates the
+  recordings; the fakes then fail naming the text, and the human re-runs
+  `./gradlew recordFixtures`.
+
 ## 2026-12-17: Image publishing and deploy details (F3)
 
 - Decision:
