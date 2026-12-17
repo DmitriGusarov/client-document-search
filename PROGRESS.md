@@ -8,8 +8,9 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Publish the image from CI and document the EC2 deploy".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 63 tests). Needs Docker running for Testcontainers.
-- Active feature: F3-deploy-skeleton, waiting on the human (see
-  `session-handoff.md`)
+- Active feature: F4-ai-and-fixtures. F3-deploy-skeleton is `blocked`,
+  parked by the human until the push and the EC2 deploy (its notes in
+  `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
   empty) but nothing is pushed.
 
@@ -26,8 +27,10 @@ session entries can be deleted once their content is in git history.
 
 ## In progress
 
-- [ ] F3-deploy-skeleton: repository side done and verified locally; the
-      push, the public package and the EC2 deploy are the human's
+- [ ] F4-ai-and-fixtures
+- [ ] F3-deploy-skeleton (`blocked`): repository side done and verified
+      locally; the push, the public package and the EC2 deploy are the
+      human's
 
 ## Known issues
 
@@ -35,8 +38,8 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. Finish F3-deploy-skeleton once the human has pushed and deployed
-   (`session-handoff.md`), then F4-ai-and-fixtures.
+1. F4-ai-and-fixtures; finish F3-deploy-skeleton when the human has pushed
+   and deployed.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -107,4 +110,5 @@ These need the human, not the agent:
   passed (see `session-handoff.md`); the GitHub run and the deploy wait
   on the human.
 - Risk or unresolved issue: the `publish` job has never run on GitHub.
-- Next best step: the human pushes and deploys; then V2, V10, V11, V13.
+- Next best step: the human parked the deploy; F3 is `blocked` and F4 is
+  next. When the human pushes and deploys: V2, V10, V11, V13.
