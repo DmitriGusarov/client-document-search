@@ -1,0 +1,329 @@
+# Decisions
+
+One entry per important decision: what, why, what was rejected. Newest first.
+If a decision changes, add a new entry and mark the old one superseded
+instead of rewriting it.
+
+## 2026-12-17: Layered architecture by domain, not hexagonal
+
+- Decision: packages by domain (`client`, `document`, `search`), each layered
+  `web -> service -> repository`, plus the leaf packages `ai` and `common`,
+  as described in `ARCHITECTURE.md`. External systems are isolated by
+  package rules rather than port interfaces: only `ai` uses Spring AI, and
+  only repositories use JDBC.
+- Reason: three endpoints and a brief that scores simplicity. The isolation
+  that matters here, swapping OpenAI for another provider such as Bedrock,
+  already comes from the `ai` package and Spring AI's own model interfaces,
+  so it is a change inside `ai` and its configuration, not a redesign.
+- Rejected alternative, and why: hexagonal (ports and adapters). Roughly
+  twice the types for three endpoints (in and out ports, adapters, mapping
+  between domain objects, rows and DTOs); search logic is mostly SQL, so a
+  search port would mirror the queries instead of hiding them; an estimated
+  2-3 extra hours beyond the brief's estimate.
+- Constraint this creates: the ArchUnit rules in `ARCHITECTURE.md` carry the
+  boundaries that ports would otherwise give. Revisit this entry if the
+  service grows more external systems or more domain logic.
+
+## 2026-12-17: `/search` returns one typed list
+
+- Decision: `GET /search?q=` returns a JSON array. Each item has a `type`
+  (`client` or `document`) and the matched entity. Clients come first, then
+  documents in RRF order. At most 10 clients and 20 documents (config
+  values). A client hit carries the client and `matched_fields`; a document
+  hit carries `id`, `client_id`, `title`, `document_type`, `summary`,
+  `created_at`, `snippet` (the best matching chunk) and `matched_by`
+  (`semantic`, `keyword`). Full document content is not returned. Clients
+  are ordered by last name, first name, id. The profile chunk counts for
+  ranking only. A document found by the keyword leg alone gets a
+  `ts_headline` excerpt, which shows the matched words; a semantic hit gets
+  its best `content` chunk among the candidates, even one below the
+  similarity threshold, or a `ts_headline` excerpt when it has none among
+  them. A
+  missing, empty or whitespace-only `q` returns 400.
+- Reason: the brief types the response as an array of objects, and Grigory
+  Sobko confirmed on 2026-12-17 that type plus matched entity is the
+  preferred shape. Client and document scores are not comparable, so the two
+  groups are ordered separately.
+- Rejected alternative, and why: results grouped as `{clients, documents}`
+  (does not match the brief's array; Grigory preferred the typed list); one
+  ranking across both types (no shared score).
+- Constraint this creates: the body has no envelope, so search metadata goes
+  in response headers (see the keyword-only fallback under hybrid search).
+
+## 2026-12-17: Tests use recorded model outputs
+
+- Decision: the real OpenAI API is called once for a small set of fixture
+  documents and queries, including both brief examples ("NevisWealth",
+  "address proof"). The embeddings and enrichment output are committed as a
+  fixture file, and the fake `EmbeddingModel` and `ChatModel` used in tests
+  serve from it. Only the human runs the recorder (`./gradlew
+  recordFixtures`), since it needs a real key and costs money.
+- Reason: fakes with made-up vectors test only the wiring. With recorded
+  outputs, `./gradlew check` proves the brief's examples work, with no API
+  key and no network.
+- Rejected alternative, and why: a live-API test gated on `OPENAI_API_KEY`
+  alone (CI never runs it, so the core behaviour stays unproven).
+- Constraint this creates: the fixture is re-recorded after any change to
+  chunking, the enrichment prompt or the models. The fakes fail loudly on any
+  text they have no recording for, so a stale fixture cannot pass silently.
+  Tests about validation rather than ranking (length boundaries, caps,
+  failure paths) may switch the fakes to an opt-in deterministic mode with
+  stable hash-based vectors and canned enrichment; ranking tests never use
+  it.
+
+## 2026-12-17: Persistence with Spring JdbcClient (supersedes jOOQ)
+
+- Decision: Spring `JdbcClient` with hand-written SQL, schema managed by
+  Flyway. Vectors are passed as `com.pgvector.PGvector` parameters; pgvector
+  and full-text SQL (`<=>`, `@@`, `websearch_to_tsquery`, `ts_rank_cd`) is
+  written directly.
+- Reason: jOOQ code generation needs a pgvector-enabled Postgres at build
+  time, which breaks `docker compose up --build` (no Docker inside the image
+  build) unless generated sources are committed and checked, and the `vector`
+  type needs a custom binding. For three tables and a handful of queries that
+  setup costs more than the type safety returns before the deadline.
+- Rejected alternative, and why: jOOQ (see the superseded entry below);
+  JPA/Hibernate (vector and full-text queries fight the ORM); Spring AI
+  `PgVectorStore` (a fixed table with JSON metadata, no full-text search, and
+  no control over grouping chunks into documents).
+- Constraint this creates: SQL is not checked at compile time, so every query
+  is covered by Testcontainers integration tests. The app never reads
+  embeddings back; it only writes them and passes the query vector. Batch
+  inserts of chunks may use `JdbcTemplate`; all JDBC APIs stay in repository
+  packages.
+
+## 2026-12-17: Demo is served over plain HTTP
+
+- Decision: the deployed demo is reached over plain HTTP on the EC2 public
+  address, protected by an access key in a request header.
+- Reason: no domain is available for this project, so no trusted TLS
+  certificate can be issued. The demo holds sample data only.
+- Rejected alternative, and why: HTTPS via Caddy on a subdomain (no domain
+  available for this project); a self-signed certificate (reviewers would
+  have to disable TLS verification, which is worse than an honest HTTP note).
+- Constraint this creates: the access key travels in clear text. It is a
+  demo-only key, rotated after the review; the OpenAI account has a spending
+  limit; the instance is stopped after the review. The README says all of
+  this. Production would terminate TLS at a load balancer. The access-key
+  header is declared as an `apiKey` security scheme in springdoc, so
+  reviewers can use the Authorize button in Swagger UI. The access-key filter
+  ships with feature 2, so no endpoint is ever open on the public IP. The
+  header is `X-API-Key`; health, Swagger UI and API docs are exempt; a
+  missing or wrong key returns 401. The filter is active only when
+  `app.security.access-key` is set, and the `demo` profile refuses to start
+  without it.
+
+## 2026-12-17: Deploy on one EC2 instance with docker-compose
+
+- Decision: the demo runs on a single EC2 t3.small instance (x86, 2 GB RAM)
+  with docker-compose: the app image plus Postgres with pgvector in a
+  container, data in a named volume. GitHub Actions only builds a
+  `linux/amd64` image and pushes it to GHCR; the image is public, since it
+  holds no secrets. Deploying is a manual `docker compose pull` and
+  `docker compose up --no-build` over SSH from the one allowed IP. The JVM
+  heap is capped (about 512 MB). A bare skeleton is deployed as feature 3,
+  right after the first endpoint and the access key.
+- Reason: Nevis job postings ask for AWS experience; this is the simplest
+  AWS setup and reuses the local compose file. Building on the instance would
+  run Gradle next to Postgres on 2 GB and can run out of memory. Deploying
+  early surfaces deployment problems well before the deadline.
+- Rejected alternative, and why: ECS Fargate + RDS (hours of IAM, networking
+  and RDS setup that the review does not assess; described in the README as
+  the production path); Render/Fly.io (not AWS); `docker compose up --build`
+  on the instance (memory); deploying from CI (puts SSH or AWS credentials
+  in GitHub for a one-off demo); a t4g arm64 instance (needs a multi-arch
+  build for a small saving).
+- Constraint this creates: the compose file has both `build` (local) and
+  `image` (EC2 runs `pull` and `up --no-build`). Port 5432 is never
+  published, locally or on EC2: local development runs the app in compose too
+  (`docker compose up --build`), and tests use Testcontainers. The security
+  group opens only the app port and SSH from one IP.
+  Demo data is loaded by `scripts/seed.sh <base-url> [access-key]`, which
+  posts fixture clients and documents through the API (the real pipeline, no
+  OpenAI calls at startup). The OpenAI key and the access key live only in
+  `.env` on the instance. The image is built by a multi-stage Dockerfile on
+  `eclipse-temurin:21-jre` with `curl` installed for the compose
+  healthcheck (buildpack and distroless images have no `curl`).
+
+## 2026-12-17: Persistence with jOOQ (superseded)
+
+- Superseded by: "Persistence with Spring JdbcClient" above.
+- Decision: jOOQ with generated code, schema managed by Flyway migrations.
+  The pgvector `vector` column is mapped with a custom jOOQ binding
+  (`float[]`); pgvector and full-text operators (`<=>`, `@@`,
+  `websearch_to_tsquery`, `ts_rank_cd`) are written as jOOQ plain SQL
+  templates.
+- Reason: type-safe SQL that stays close to what runs in Postgres; vector and
+  full-text queries are SQL-heavy.
+- Rejected alternative, and why: JdbcClient (no type safety for CRUD);
+  JPA/Hibernate (vector and full-text queries fight the ORM).
+- Constraint this creates: code generation needs a Postgres with the pgvector
+  extension at build time.
+
+## 2026-12-17: Hybrid document search in the first submission
+
+- Decision: document search combines vector search over chunks with
+  Postgres full-text search, merged with Reciprocal Rank Fusion (k = 60,
+  equal weights, ties broken by id). Vector hits are filtered by a similarity
+  threshold before fusion. Full-text search uses the `english` configuration
+  (`websearch_to_tsquery('english', q)`); the document's `tsvector` gives
+  weight A to title, summary, document type and tags, and weight B to
+  content. It is built in the INSERT, since documents are never updated.
+- Reason: embeddings miss exact strings (account numbers, names, codes);
+  full-text search misses synonyms. RRF merges by rank, so the two
+  incomparable scores never need normalizing.
+- Rejected alternative, and why: vector-only search (fails on exact
+  identifiers); score normalization (fragile).
+- Constraint this creates: `/search` reports `matched_by` (semantic, keyword)
+  instead of a raw score for documents. The fusion is a pure function with
+  unit tests. If the query cannot be embedded (OpenAI unavailable), search
+  falls back to keyword-only results and sets the response header
+  `X-Search-Mode: keyword-only` instead of failing. The header is declared on
+  `/search` in springdoc and described in the README.
+
+## 2026-12-17: Enrich documents at indexing time
+
+- Decision: on document creation, one LLM call with structured output returns
+  `summary`, `document_type` and 3-8 `tags` (what the document can serve as,
+  for example "proof of address"). Summary, type and tags form one extra
+  "profile" chunk with its own embedding, and are included in the full-text
+  vector with weight A.
+- Reason: the brief's example ("address proof" must find "utility bill")
+  relies on domain knowledge the raw text may not carry. Expanding the
+  document once is cheaper than expanding every query. It also covers the
+  optional summary.
+- Rejected alternative, and why: query expansion or HyDE per search (an LLM
+  call and latency on every query); one embedding per tag (short tags score
+  far above content chunks and skew ranking; generic tags cause false
+  positives).
+- Constraint this creates: if enrichment fails, the document is saved without
+  summary, type, tags and profile chunk, and stays searchable by content. If
+  the profile chunk proves too diluted, split it into a summary vector and a
+  short type-plus-tags vector.
+
+## 2026-12-17: Chunked embeddings
+
+- Decision: documents are split into chunks of about 400 tokens with about 50
+  tokens overlap, each prefixed with the document title, stored in a
+  `document_chunks` table. A document's score is its best chunk. Search takes
+  the 50 nearest chunks through the HNSW index, then groups by document. The
+  search sets `hnsw.ef_search` to 100 for its transaction with
+  `set_config('hnsw.ef_search', CAST(? AS text), true)`, since `SET LOCAL`
+  takes no bind parameter and `set_config` takes only text.
+- Reason: one vector per document dilutes meaning and loses everything past
+  the model's input limit; the best chunk also gives a snippet that shows why
+  the document matched. `hnsw.ef_search` defaults to 40, which caps an HNSW
+  index scan at 40 rows and would silently cut the 50 candidates.
+- Rejected alternative, and why: one vector per document, truncated (diluted,
+  loses the tail); grouping over the whole table (bypasses the HNSW index).
+- Constraint this creates: the similarity threshold is in config and is
+  calibrated on the recorded fixture data.
+
+## 2026-12-17: External embedding API (OpenAI)
+
+- Decision: embeddings from OpenAI `text-embedding-3-small` (1536
+  dimensions) and enrichment from a small OpenAI chat model, both through
+  Spring AI.
+- Reason: Nevis asks for a simple solution; an external API is the simplest
+  to build and gives better quality than a small local model. Grigory Sobko
+  confirmed on 2026-12-17 that an external provider is fine.
+- Rejected alternative, and why: a local ONNX model in the JVM via Spring AI
+  Transformers (heavier image, weaker quality, chunk length limits).
+- Constraint this creates: running the project needs an API key (via `.env`,
+  never committed), and document text is sent to OpenAI. The README gives the
+  production path for client data: keep it inside the company's own cloud
+  account (for example Bedrock embeddings in AWS, behind the same Spring AI
+  interface), a zero-data-retention agreement with the provider, or a
+  self-hosted embedding model. Tests run on recorded outputs (see above).
+  Without a key the app still starts: compose passes
+  `${OPENAI_API_KEY:-not-set}`, so a missing or empty key becomes the
+  placeholder `not-set`; the gateways treat a blank key the same way and fail
+  fast without calling OpenAI; client creation
+  and keyword-only search work, and document creation returns 503 with a
+  message that the key is not set. The README points to the demo for trying
+  everything without a key. The `demo` profile refuses to start with a blank
+  or `not-set` key. Tests set the key to `test` so the gateways reach the
+  recorded fakes.
+
+## 2026-12-17: API surface limited to the brief
+
+- Decision: only `POST /clients`, `POST /clients/{id}/documents` and
+  `GET /search`. Creation returns 201 with the created object in the body, no
+  `Location` header, no extra GET endpoints. JSON is snake_case; errors use
+  `ProblemDetail` (RFC 9457), including Spring MVC's own 400s. Document creation is synchronous and takes
+  seconds (one LLM call plus embedding calls).
+- Reason: the brief defines these endpoints and values simplicity.
+- Rejected alternative, and why: adding GET endpoints so `Location` points to
+  a real resource (scope the brief did not ask for).
+- Constraint this creates: document creation first checks the content
+  length (400) and that the client exists (404), both before any OpenAI
+  call, then runs enrichment and embeddings,
+  then writes everything in one transaction; if embedding fails it returns
+  503 and nothing is saved. Content longer than 100,000 characters (the
+  config default) returns 400; `DocumentService` checks it, since `@Size`
+  cannot read a configured value, and the README and tests use the same
+  limit. Email is stored as given, with a unique index on `lower(email)`, so
+  a duplicate in any letter case returns 409; only a unique violation
+  (`DuplicateKeyException`) is reported as 409. A missing or null
+  `social_links` is stored as an empty list, and its items must be non-blank
+  strings (`[null]` returns 400). A malformed UUID in the path and
+  other invalid input return 400.
+
+## 2026-12-17: Client search is lexical
+
+- Decision: every whitespace-separated word of `q` must match at least one of
+  first name, last name, email or description (case-insensitive ILIKE; `\`,
+  `%` and `_` escaped, backslash first, with an explicit `ESCAPE`), so
+  "John NevisWealth" finds John at `neviswealth.com`. No typo tolerance.
+- Reason: the brief asks for matches in these fields ("NevisWealth" finds
+  `john.doe@neviswealth.com`), not semantic matching.
+- Rejected alternative, and why: matching `q` as one substring (multi-word
+  queries find nothing); `pg_trgm` typo tolerance (listed in the README as a
+  next step).
+- Constraint this creates: every search scans the clients table, which is
+  fine at demo scale. A `pg_trgm` GIN index speeds up ILIKE without changing
+  results, so it is both the scaling fix and the base for typo tolerance.
+
+## 2026-12-17: Stack
+
+- Decision: Java 21, Gradle Kotlin DSL, Spring Boot 4.2, Spring AI 2.1.0,
+  springdoc-openapi 3.x (Swagger from code), Spring Boot Actuator (health
+  check for compose and the demo), Postgres with pgvector, Flyway,
+  JUnit 5, ArchUnit (boundary checks from `ARCHITECTURE.md`), Testcontainers
+  (`pgvector/pgvector` image), JaCoCo (a coverage report as a guide, with no
+  threshold gate), Spotless, Gradle dependency locking, GitHub Actions
+  running `./gradlew check`.
+- Reason: Spring AI 2.1.0 is the current stable line and requires Spring
+  Boot 4.2; springdoc 3.x is the line for Boot 4.
+- Rejected alternative, and why: Spring Boot 4.1 with Spring AI 2.0.x (still
+  supported, but the older line of both); Spring Boot 4.0 (open-source
+  support ends on 2026-12-31, during the review); Spring Boot 3.5 with
+  Spring AI 1.1 (open-source support ended on 2026-06-30).
+- Constraint this creates: the init session confirms a springdoc 3.x release
+  that works with Boot 4.2. If there is none, fall back to Boot 4.1 with
+  Spring AI 2.0.x and record that as a new entry. Move to a newer Boot line
+  only once Spring AI lists it as supported.
+
+## 2026-12-17: Full harness-rules process
+
+- Decision: the repo follows the MeetClient harness-rules in full: an init
+  session that writes no feature code, then one feature per session from
+  `feature_list.json`. `CLAUDE.md`, `ARCHITECTURE.md`, `PROGRESS.md`,
+  `DECISIONS.md`, `feature_list.json` and `init.sh` stay in the public repo.
+- Reason: Nevis encourages using LLMs; a disciplined agent workflow is part of
+  the submission and a topic for the functional interview.
+- Rejected alternative, and why: T1 only, just `CLAUDE.md` (no cross-session
+  state for nine features built over several sessions).
+- Constraint this creates: the README stays the reviewer's entry point. It
+  leads with the API and the two brief examples; ranking details and the
+  harness come after them.
+  `feature_list.json` is the only source of scope; testing conventions live
+  in `docs/TESTING.md`, and the definition of done and human-only actions
+  in `CLAUDE.md`. Claude Code runs locally with Docker (Testcontainers), and
+  `.claude/settings.json` denies reading `.env`, SSH, force-push and the
+  fixture recorder. Features, one session each: F1 create client; F2 access
+  key and `demo` profile; F3 CI image and skeleton deploy; F4 AI gateways,
+  chunker and recorded fixtures; F5 document creation; F6 client search; F7
+  keyword document search; F8 semantic leg, RRF and calibration; F9 README,
+  Swagger, seed script and final deploy. `scripts/e2e.sh` starts with F1 and
+  grows with each feature.
