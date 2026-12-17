@@ -1,0 +1,247 @@
+{
+  "project": "client-document-search",
+  "last_updated": "2026-12-17",
+  "features": [
+    {
+      "id": "F1-create-client",
+      "priority": 1,
+      "area": "client",
+      "title": "Create a client",
+      "behavior": "An advisor can create a client with POST /clients. Invalid input gets 400 and a duplicate email in any letter case gets 409.",
+      "verification": [
+        "./gradlew check",
+        "docker compose up --build -d",
+        "./scripts/e2e.sh http://localhost:8080"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: Flyway V1: the clients table and the unique index on lower(email)",
+        "Scope: common: base exceptions, the @ControllerAdvice extending ResponseEntityExceptionHandler, snake_case JSON",
+        "Scope: client: web, service and repository for creation",
+        "Scope: scripts/e2e.sh <base-url> [access-key] with the client journey",
+        "Test first: integration: 201 with the generated id and every field echoed; the email is stored and returned in the case it was sent",
+        "Test first: integration: social_links missing or null gives []; description is optional",
+        "Test first: integration: 400 as ProblemDetail for missing first_name, blank last_name, missing or invalid email, social_links of [null] or [\"\"], malformed JSON",
+        "Test first: integration: 409 for a duplicate email in the same case and in another case"
+      ]
+    },
+    {
+      "id": "F2-access-key",
+      "priority": 2,
+      "area": "common",
+      "title": "Protect the API with an access key",
+      "behavior": "When an access key is configured, every request except health, Swagger UI and API docs needs a valid X-API-Key, otherwise 401. The demo profile refuses to start without an access key and a real OpenAI key.",
+      "verification": [
+        "./gradlew check",
+        "APP_SECURITY_ACCESS_KEY=local-test-key docker compose up --build -d",
+        "./scripts/e2e.sh http://localhost:8080 local-test-key",
+        "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://localhost:8080/clients -H 'Content-Type: application/json' -d '{}' prints 401"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: the filter in common, which writes its own ProblemDetail",
+        "Scope: the demo profile startup checks",
+        "Scope: the springdoc apiKey security scheme",
+        "Scope: compose passes the access key to the app; e2e.sh sends the key when given",
+        "Test first: integration, with a key configured: no header gives 401, a wrong key gives 401, the right key reaches POST /clients; health, Swagger UI and API docs answer without a key",
+        "Test first: integration, with no key configured: requests pass",
+        "Test first: ApplicationContextRunner: the demo profile fails without an access key, with a blank OpenAI key and with not-set, and starts with both keys set"
+      ]
+    },
+    {
+      "id": "F3-deploy-skeleton",
+      "priority": 3,
+      "area": "deploy",
+      "title": "Publish the image and deploy the skeleton",
+      "behavior": "Every push to main publishes a linux/amd64 image to GHCR, and the demo on EC2 serves POST /clients behind the access key.",
+      "verification": [
+        "gh run list --workflow ci.yml --branch main --limit 1 shows the publish job succeeded",
+        "after the human deploys: ./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>",
+        "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://<ec2-ip>:8080/clients -H 'Content-Type: application/json' -d '{}' prints 401"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: the CI publish job (linux/amd64 image to GHCR)",
+        "Scope: docs/DEPLOY.md: EC2 t3.small, security group with the app port and SSH from one IP, Docker install, .env, docker compose pull and docker compose up -d --no-build, JVM heap cap",
+        "Scope: the deploy itself is a human step",
+        "Test first: none; verified by running it"
+      ]
+    },
+    {
+      "id": "F4-ai-and-fixtures",
+      "priority": 4,
+      "area": "ai",
+      "title": "AI gateways, chunker and recorded fixtures",
+      "behavior": "The ai package embeds text, enriches documents and splits content into chunks through Spring AI, failing fast without a key, and tests replay recorded OpenAI outputs from a committed fixture file.",
+      "verification": [
+        "./gradlew check",
+        "the human runs ./gradlew recordFixtures; the agent commits src/test/resources/fixtures/openai-recordings.json and ./gradlew check passes on it"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: EmbeddingGateway; EnrichmentGateway (structured output into a record with summary, type and tags); Chunker wrapping TokenTextSplitter (400 tokens, 50 overlap); AiUnavailableException; fail fast without a network call on a blank or not-set key",
+        "Scope: the corpus at src/test/resources/fixtures/corpus.json: a client at neviswealth.com, a utility bill, a passport scan, a bank statement with an invoice number, an employment contract, an investment review",
+        "Scope: recorded fakes for EmbeddingModel and ChatModel (docs/TESTING.md)",
+        "Scope: the recorder ./gradlew recordFixtures, which only the human runs",
+        "Test first: unit: a short text gives one chunk; a long text gives overlapping chunks; the title prefix is only on the embedded text; the profile chunk text is assembled correctly; the gateways fail fast on a blank or not-set key and make no network call",
+        "Test first: fakes: a recorded text returns its recording; an unrecorded text fails with a message naming the text; the failure switch makes the next call throw; deterministic mode returns the same vector for the same text"
+      ]
+    },
+    {
+      "id": "F5-add-document",
+      "priority": 5,
+      "area": "document",
+      "title": "Add a document to a client",
+      "behavior": "An advisor can add a document to a client. It is enriched, chunked, embedded and stored in one transaction, with 400, 404 and 503 as specified in ARCHITECTURE.md.",
+      "verification": [
+        "./gradlew check",
+        "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
+        "./scripts/e2e.sh http://localhost:8080"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: Flyway V2: the vector extension, documents, document_chunks, indexes",
+        "Scope: the creation pipeline in the order from ARCHITECTURE.md",
+        "Scope: one @Transactional repository method writing the document, its tsv and its chunks as a batch",
+        "Scope: e2e.sh adds a document",
+        "Test first: integration, recorded fixtures: 201 for the utility bill with summary, type and tags; one documents row with a non-empty tsv; content chunks plus one profile chunk",
+        "Test first: integration, deterministic mode: with a small limit set in the test, limit - 1 and limit give 201 and limit + 1 gives 400",
+        "Test first: integration, deterministic mode: blank title or content gives 400; a malformed UUID gives 400",
+        "Test first: integration, deterministic mode: an unknown client gives 404 with no model call",
+        "Test first: integration, deterministic mode: enrichment failing gives 201 without summary, type and tags and with no profile chunk",
+        "Test first: integration, deterministic mode: embedding failing gives 503 and leaves no rows in either table",
+        "Test first: integration, deterministic mode: a not-set key gives 503 with a message that the key is not set"
+      ]
+    },
+    {
+      "id": "F6-client-search",
+      "priority": 6,
+      "area": "search",
+      "title": "Search clients",
+      "behavior": "GET /search?q= returns matching clients as a typed list. Every word of q must match first name, last name, email or description. A missing or blank q gets 400.",
+      "verification": [
+        "./gradlew check",
+        "docker compose up --build -d",
+        "./scripts/e2e.sh http://localhost:8080"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: search controller and service",
+        "Scope: the client search repository with LIKE escaping, matched_fields, ordering by last name, first name, id, and the cap of 10",
+        "Scope: e2e.sh searches \"NevisWealth\"",
+        "Test first: unit: escaping (backslash first, then % and _); splitting on runs of spaces and tabs",
+        "Test first: integration: \"NevisWealth\" finds john.doe@neviswealth.com with matched_fields: [\"email\"]",
+        "Test first: integration: \"John NevisWealth\" finds him; \"John Smith\" does not",
+        "Test first: integration: matching ignores letter case and covers the description",
+        "Test first: integration: %, _ and \\ in q match literally",
+        "Test first: integration: 10 and 11 matching clients both return exactly 10, in order",
+        "Test first: integration: a missing, empty or whitespace-only q gives 400",
+        "Test first: integration: each item has type: \"client\" and the client's fields"
+      ]
+    },
+    {
+      "id": "F7-keyword-document-search",
+      "priority": 7,
+      "area": "document",
+      "title": "Keyword document search",
+      "behavior": "GET /search also returns documents found by full-text search, after the clients, with ts_headline snippets, matched_by: [\"keyword\"] and a cap of 20.",
+      "verification": [
+        "./gradlew check",
+        "docker compose up --build -d",
+        "./scripts/e2e.sh http://localhost:8080"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: the keyword leg (websearch_to_tsquery('english', q), ts_rank_cd, top 50) in the document search repository and service",
+        "Scope: document hits in the typed list without content",
+        "Scope: e2e.sh searches an invoice number",
+        "Test first: integration, recorded fixtures: an invoice number from the bank statement finds it; a word from a document's tags finds it; hits have the fields from DECISIONS.md and no content",
+        "Test first: integration, deterministic mode: 20 and 21 matching documents both return exactly 20",
+        "Test first: integration: clients come before documents"
+      ]
+    },
+    {
+      "id": "F8-semantic-search",
+      "priority": 8,
+      "area": "document",
+      "title": "Semantic leg and Reciprocal Rank Fusion",
+      "behavior": "Document search combines a semantic leg with the keyword leg through Reciprocal Rank Fusion, so \"address proof\" finds the utility bill. If the query cannot be embedded, search falls back to keyword-only results and sets X-Search-Mode: keyword-only.",
+      "verification": [
+        "./gradlew check",
+        "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
+        "./scripts/e2e.sh http://localhost:8080"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: the semantic leg: set_config with a text value, 50 candidates, the threshold, the best chunk of either kind per document",
+        "Scope: RRF as a pure function (k from config, ties by id) and matched_by",
+        "Scope: the snippet rules (keyword-only hit: headline; semantic hit: best content chunk, else headline)",
+        "Scope: the fallback and its header, declared on the controller",
+        "Scope: test queries added to the corpus; the human re-runs the recorder",
+        "Scope: the threshold calibrated on the recordings, with the value and the scores behind it recorded in DECISIONS.md",
+        "Scope: e2e.sh searches \"address proof\"",
+        "Test first: unit, RRF: a document in both lists ranks above single-list documents; one list empty; ties broken by id; the cap",
+        "Test first: unit, snippets: a keyword-only hit gets a headline; a semantic hit gets its best content chunk even below the threshold; a hit on the profile chunk alone gets a headline",
+        "Test first: integration, recorded fixtures: \"address proof\" returns the utility bill first, with semantic in matched_by and a snippet from the bill's text, not its tags",
+        "Test first: integration, recorded fixtures: an unrelated query returns no documents",
+        "Test first: integration, recorded fixtures: inside the search transaction, SHOW hnsw.ef_search returns 100",
+        "Test first: integration, failure switch: keyword-only results and the header"
+      ]
+    },
+    {
+      "id": "F9-docs-and-demo",
+      "priority": 9,
+      "area": "docs",
+      "title": "README, Swagger and the seeded demo",
+      "behavior": "A reviewer can understand, run and try the service from the README, Swagger UI and the seeded demo.",
+      "verification": [
+        "./gradlew check",
+        "./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>",
+        "the init acceptance checklist (harness-rules playbooks/init-new-repo.md) on a fresh clone",
+        "git log -p --all | grep -nE 'sk-[A-Za-z0-9_-]{20,}' finds nothing (no secret in the git history)"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: the README, leading with what the service does, the API and the two brief examples with real requests and responses",
+        "Scope: README, then: running with and without an OpenAI key, and the demo URL (the key goes with the submission, never in the repo)",
+        "Scope: README, then: the design and trade-offs, linking DECISIONS.md and ARCHITECTURE.md",
+        "Scope: README, then: the production path (TLS, RDS and ECS, Bedrock for client data) and next steps",
+        "Scope: README, then: how the repo was built with an agent harness",
+        "Scope: complete OpenAPI annotations: examples, error responses",
+        "Scope: scripts/seed.sh <base-url> [access-key] using the corpus",
+        "Scope: the final deploy and seeding are human steps",
+        "Test first: none; verified by running"
+      ]
+    },
+    {
+      "id": "T10-independent-review",
+      "priority": 10,
+      "area": "review",
+      "title": "Independent review",
+      "behavior": "A fresh session that wrote none of the code reviews the whole solution as a strict senior reviewer and writes its findings to docs/review/<date>.md in WHAT / WHY / FIX form, critical first.",
+      "verification": [
+        "docs/review/<date>.md exists and covers every check listed in notes",
+        "each deliberately broken piece of core logic named in the review made ./gradlew test fail, and the break was reverted"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "Scope: every brief requirement (docs/brief.pdf), with evidence",
+        "Scope: every rule in docs/ENGINEERING-RULES.md and every boundary in ARCHITECTURE.md",
+        "Scope: the whole test suite, with qa-pilot's audit",
+        "Scope: whether the tests catch real defects: break core logic deliberately (RRF, escaping, snippets, error mapping, the creation order, the fallback) and confirm a test fails each time",
+        "Scope: fixes happen in a follow-up session, not in the review session",
+        "Test first: none; this item produces a review, not code"
+      ]
+    }
+  ]
+}

@@ -77,8 +77,18 @@ tasks.jacocoTestReport {
 	}
 }
 
+// feature_list.json is the only source of scope; the harness rules for it are
+// enforced here, not remembered (STA-06 to STA-08).
+val checkFeatureList by tasks.registering(Exec::class) {
+	description = "Validates feature_list.json against the harness rules."
+	group = "verification"
+	inputs.files("feature_list.json", "scripts/check-feature-list.py")
+	outputs.upToDateWhen { false }
+	commandLine("python3", "scripts/check-feature-list.py", "feature_list.json")
+}
+
 tasks.check {
-	dependsOn(tasks.jacocoTestReport)
+	dependsOn(tasks.jacocoTestReport, checkFeatureList)
 }
 
 // Every resolved version is pinned in gradle.lockfile. After changing a

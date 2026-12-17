@@ -1,0 +1,63 @@
+# Progress
+
+Read at session start. Update before session end. Keep it short: older
+session entries can be deleted once their content is in git history.
+
+## Current verified state
+
+- Latest verified commit: see `git log -1`; the init session is complete
+  when the harness-rules acceptance checklist passes on a fresh clone.
+- Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
+  feature-list validator)
+- Active feature: none
+- Blockers: none. CI has not run yet: the GitHub repository does not exist.
+
+## Done
+
+- [x] Init session: Spring Boot 4.2 skeleton, two stack checks (DECISIONS.md),
+      lockfile, Spotless, JaCoCo, Dockerfile and compose, CI workflow,
+      ArchUnit rules, harness files
+
+## In progress
+
+- [ ] Init session: qa-pilot onboarding, acceptance checklist
+
+## Known issues
+
+- `docs/DEPLOY.md` is named in `CLAUDE.md` but is written in F3.
+
+## Next steps
+
+1. F1-create-client (`feature_list.json`).
+2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
+   12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
+   (T10) and fixes on 12-22; submission on 12-23.
+
+## Human to-dos
+
+These need the human, not the agent:
+
+1. Create the public GitHub repository, turn on secret scanning with push
+   protection, add the remote and push (CI then runs `./gradlew check`).
+2. Run Claude Code on your own machine with Docker running; Testcontainers
+   fails every integration test without Docker.
+3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
+4. Create the EC2 instance, its security group and `.env`, and run the
+   deploy commands from `docs/DEPLOY.md` (F3, F9).
+5. Make the GHCR package public after the first push, and set a spending
+   limit in the OpenAI account.
+6. Approve every `git push` when Claude Code asks.
+7. Submit through the Ashby link: the repo URL, the demo URL and the access
+   key. The key never goes into the repo.
+
+## Session log
+
+### 2026-12-17: init session
+
+- Goal: the harness only, no feature code.
+- Completed: see "Done"; every step is its own commit.
+- Verification run and result: `./gradlew check` passes; compose stack
+  healthy with no `.env`; ArchUnit rules each fail on a probe violation;
+  acceptance checklist still to run.
+- Risk or unresolved issue: CI has not run on GitHub yet.
+- Next best step: F1-create-client.
