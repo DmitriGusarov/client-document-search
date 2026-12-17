@@ -16,11 +16,12 @@ session entries can be deleted once their content is in git history.
 
 - [x] Init session: Spring Boot 4.2 skeleton, two stack checks (DECISIONS.md),
       lockfile, Spotless, JaCoCo, Dockerfile and compose, CI workflow,
-      ArchUnit rules, harness files
+      ArchUnit rules, harness files, qa-pilot onboarding
+      (`docs/qa/project-profile.md`)
 
 ## In progress
 
-- [ ] Init session: qa-pilot onboarding, acceptance checklist
+- [ ] Init session: acceptance checklist on a fresh clone
 
 ## Known issues
 

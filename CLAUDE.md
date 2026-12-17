@@ -96,6 +96,8 @@ any change that crosses component boundaries.
   writing or refactoring code, and before reviewing a finished feature.
 - `docs/COMMIT-MESSAGES.md`: what goes in a commit and how to word it. Read
   before every commit.
+- `docs/qa/project-profile.md`: the qa-pilot project profile (API only, no
+  browser modes). Read before running a qa-pilot skill.
 - `docs/DEPLOY.md` (written in F3, not there yet): the EC2 demo. Read before
   any deploy step.
 - `docs/brief.pdf`: the assignment. Read when a requirement is unclear.
