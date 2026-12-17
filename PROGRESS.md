@@ -5,10 +5,11 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Publish the image from CI and document the EC2 deploy".
+- Latest verified commit: "Add the AI gateways, the chunker and the recorded OpenAI fakes".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 63 tests). Needs Docker running for Testcontainers.
-- Active feature: F4-ai-and-fixtures. F3-deploy-skeleton is `blocked`,
+  feature-list validator, 121 tests). Needs Docker running for Testcontainers.
+- Active feature: F4-ai-and-fixtures, waiting for the human's
+  `./gradlew recordFixtures` (see `session-handoff.md`). F3-deploy-skeleton is `blocked`,
   parked by the human until the push and the EC2 deploy (its notes in
   `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
@@ -27,7 +28,8 @@ session entries can be deleted once their content is in git history.
 
 ## In progress
 
-- [ ] F4-ai-and-fixtures
+- [ ] F4-ai-and-fixtures: code, fakes and recorder done and verified; the
+      recordings file waits for the human
 - [ ] F3-deploy-skeleton (`blocked`): repository side done and verified
       locally; the push, the public package and the EC2 deploy are the
       human's
@@ -38,8 +40,9 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F4-ai-and-fixtures; finish F3-deploy-skeleton when the human has pushed
-   and deployed.
+1. Finish F4 once the human has run `./gradlew recordFixtures`
+   (`session-handoff.md`), then F5-add-document. Finish F3 when the human
+   has pushed and deployed.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -112,3 +115,13 @@ These need the human, not the agent:
 - Risk or unresolved issue: the `publish` job has never run on GitHub.
 - Next best step: the human parked the deploy; F3 is `blocked` and F4 is
   next. When the human pushes and deploys: V2, V10, V11, V13.
+
+### 2026-12-17: F4-ai-and-fixtures (in progress)
+
+- Goal: AI gateways, chunker, recorded OpenAI fakes and the recorder.
+- Completed: see `session-handoff.md`; test plan and audit in `docs/qa/`.
+- Verification run and result: `./gradlew check` passes with 121 tests;
+  29 mutations caught (one equivalent); JaCoCo 100% for `ai`.
+- Risk or unresolved issue: the first real OpenAI calls happen in the
+  human's recording run; gpt-5-mini's structured output is untested live.
+- Next best step: the human runs `./gradlew recordFixtures`.
