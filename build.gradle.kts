@@ -2,6 +2,8 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("com.diffplug.spotless") version "8.12.0"
+	jacoco
 }
 
 group = "com.nevis"
@@ -52,6 +54,31 @@ dependencyManagement {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+spotless {
+	java {
+		target("src/**/*.java")
+		googleJavaFormat()
+		removeUnusedImports()
+	}
+}
+
+// A coverage report to read, with no threshold gate (DECISIONS.md, "Stack").
+tasks.test {
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		html.required = true
+		xml.required = false
+	}
+}
+
+tasks.check {
+	dependsOn(tasks.jacocoTestReport)
 }
 
 // Every resolved version is pinned in gradle.lockfile. After changing a

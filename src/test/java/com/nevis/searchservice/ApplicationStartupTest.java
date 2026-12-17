@@ -19,17 +19,15 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @AutoConfigureMockMvc
 class ApplicationStartupTest {
 
-	@Autowired
-	private MockMvcTester mvc;
+  @Autowired private MockMvcTester mvc;
 
-	@Test
-	void servesOpenApiDocsWhenStartedWithPlaceholderKey() {
-		assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk().bodyText().contains("\"openapi\"");
-	}
+  @Test
+  void servesOpenApiDocsWhenStartedWithPlaceholderKey() {
+    assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk().bodyText().contains("\"openapi\"");
+  }
 
-	@Test
-	void servesSwaggerUiWhenStartedWithPlaceholderKey() {
-		assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatusOk();
-	}
-
+  @Test
+  void servesSwaggerUiWhenStartedWithPlaceholderKey() {
+    assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatusOk();
+  }
 }
