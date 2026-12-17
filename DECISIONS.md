@@ -4,6 +4,32 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: Image publishing and deploy details (F3)
+
+- Decision:
+  - CI's `publish` job runs only for pushes to `main`, after `check`, and
+    alone gets `packages: write`. It tags the image `latest` and the commit
+    SHA; the SHA tag is how the demo rolls back (`APP_IMAGE` in `.env`).
+  - The image name is lower-cased in the workflow (`ghcr.io/dmitrigusarov/...`),
+    because GHCR rejects the upper-case owner name.
+  - The heap cap is `JAVA_TOOL_OPTIONS: -Xmx512m` in `docker-compose.yml`,
+    so local runs and the demo behave alike. Both services have
+    `restart: unless-stopped`.
+  - The instance runs Ubuntu 24.04 with Docker from `get.docker.com`, and
+    gets the compose file by cloning the public repository.
+- Reason: without a SHA tag a broken `latest` has no way back. An uncapped
+  JVM sized itself to about 1.9 GB on this machine (a quarter of RAM),
+  which on 2 GB would compete with Postgres; capped, the app used about
+  350 MiB after `e2e.sh`. Without a restart policy a crash or a reboot
+  leaves the demo down until someone logs in. Ubuntu's Docker install
+  includes the compose plugin; Amazon Linux 2023 needs it installed by hand.
+- Rejected alternative, and why: the cap in the Dockerfile (hides it from
+  the compose file, where the memory budget is read); a heap percentage
+  (`MaxRAMPercentage`, depends on the host); copying the compose file with
+  `scp` (one more manual step per change).
+- Constraint this creates: the demo's public IP changes when the instance
+  is stopped and started.
+
 ## 2026-12-17: Access-key filter details (F2)
 
 - Decision:

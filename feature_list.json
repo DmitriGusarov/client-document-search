@@ -79,7 +79,7 @@
         "after the human deploys: ./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>",
         "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://<ec2-ip>:8080/clients -H 'Content-Type: application/json' -d '{}' prints 401"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: the CI publish job (linux/amd64 image to GHCR)",

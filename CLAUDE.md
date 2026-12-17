@@ -99,7 +99,7 @@ any change that crosses component boundaries.
   before every commit.
 - `docs/qa/project-profile.md`: the qa-pilot project profile (API only, no
   browser modes). Read before running a qa-pilot skill.
-- `docs/DEPLOY.md` (written in F3, not there yet): the EC2 demo. Read before
+- `docs/DEPLOY.md`: the EC2 demo and its human-only steps. Read before
   any deploy step.
 - `docs/brief.pdf`: the assignment. Read when a requirement is unclear.
 

@@ -5,6 +5,8 @@ services:
   app:
     build: .
     image: ${APP_IMAGE:-client-document-search:local}
+    # Back after a crash or an instance reboot, unless stopped on purpose.
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
@@ -16,6 +18,8 @@ services:
       # Empty means no access key: every request passes. The demo sets both.
       APP_SECURITY_ACCESS_KEY: ${APP_SECURITY_ACCESS_KEY:-}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      # The demo host has 2 GB shared with Postgres (DECISIONS.md, EC2 entry).
+      JAVA_TOOL_OPTIONS: -Xmx512m
     depends_on:
       db:
         condition: service_healthy
@@ -28,6 +32,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     # No published port: only the app reaches the database, locally and on EC2.
     environment:
       POSTGRES_DB: search
