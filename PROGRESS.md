@@ -5,10 +5,10 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: see `git log -1`; the init session is complete
-  when the harness-rules acceptance checklist passes on a fresh clone.
+- Latest verified commit: the init baseline, "Pass the init acceptance
+  checklist on a fresh clone". The init session is complete.
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator)
+  feature-list validator). Needs Docker running for Testcontainers.
 - Active feature: none
 - Blockers: none. CI has not run yet: the GitHub repository does not exist.
 
@@ -17,15 +17,16 @@ session entries can be deleted once their content is in git history.
 - [x] Init session: Spring Boot 4.2 skeleton, two stack checks (DECISIONS.md),
       lockfile, Spotless, JaCoCo, Dockerfile and compose, CI workflow,
       ArchUnit rules, harness files, qa-pilot onboarding
-      (`docs/qa/project-profile.md`)
+      (`docs/qa/project-profile.md`), acceptance checklist on a fresh clone
 
 ## In progress
 
-- [ ] Init session: acceptance checklist on a fresh clone
+- [ ] none
 
 ## Known issues
 
-- `docs/DEPLOY.md` is named in `CLAUDE.md` but is written in F3.
+- `docs/DEPLOY.md` is named in `CLAUDE.md` but is written in F3;
+  `scripts/e2e.sh` comes with F1 and `./gradlew recordFixtures` with F4.
 
 ## Next steps
 
@@ -59,6 +60,8 @@ These need the human, not the agent:
 - Completed: see "Done"; every step is its own commit.
 - Verification run and result: `./gradlew check` passes; compose stack
   healthy with no `.env`; ArchUnit rules each fail on a probe violation;
-  acceptance checklist still to run.
+  on a fresh clone with an empty Gradle home `./init.sh` exits 0 (JDK 21
+  downloaded, 11 tests pass); a fresh session answered the five questions
+  correctly from the repo alone.
 - Risk or unresolved issue: CI has not run on GitHub yet.
 - Next best step: F1-create-client.

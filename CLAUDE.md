@@ -6,7 +6,8 @@ them, and search across both with one query (Nevis backend home assignment,
 (semantic plus keyword) over OpenAI embeddings.
 Stack: Java 21, Spring Boot 4.2, Spring AI 2.1 (OpenAI), springdoc-openapi 3,
 Postgres with pgvector, Flyway, Gradle Kotlin DSL, JUnit 5, Testcontainers,
-ArchUnit. Versions are locked in `gradle.lockfile`.
+ArchUnit. Versions are locked in `gradle.lockfile`. Base package:
+`com.nevis.searchservice` (`<root>` in `ARCHITECTURE.md`).
 
 ## Hard constraints
 
@@ -22,7 +23,7 @@ Non-negotiable. Ask the human before doing anything this section forbids.
 - Work on one feature at a time, from `feature_list.json` only.
 - Human-only actions. Stop and give the human the exact commands for:
   - anything on EC2, including SSH;
-  - `./gradlew recordFixtures` (needs a real key, costs money);
+  - `./gradlew recordFixtures` (added in F4; needs a real key, costs money);
   - `git push` (approved per push), and never `git push --force`;
   - `docker compose down -v` (deletes the database volume);
   - changing GitHub, GHCR or OpenAI account settings.
