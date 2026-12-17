@@ -54,6 +54,10 @@ dependencyManagement {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	// Environment variables outrank every properties file, so a developer's exported
+	// .env would switch on the access key or the demo profile inside the tests.
+	environment.remove("APP_SECURITY_ACCESS_KEY")
+	environment.remove("SPRING_PROFILES_ACTIVE")
 }
 
 spotless {

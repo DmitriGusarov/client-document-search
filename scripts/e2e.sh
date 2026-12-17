@@ -37,6 +37,13 @@ expect() { # <step> <expected-status> <actual-status>
   echo "ok   $1 ($3)"
 }
 
+if [ -n "$ACCESS_KEY" ]; then
+  status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST -H "Content-Type: application/json" \
+    -d '{"first_name": "John", "last_name": "Doe", "email": "no-key@neviswealth.com"}' \
+    "$BASE_URL/clients")
+  expect "request without the access key" 401 "$status"
+fi
+
 # A unique email per run, so the journey works against a database with data.
 EMAIL="e2e-$(date +%s)-$RANDOM@neviswealth.com"
 

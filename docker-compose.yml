@@ -13,6 +13,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-search}
       # A missing or empty key becomes the placeholder, so the app still starts.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
+      # Empty means no access key: every request passes. The demo sets both.
+      APP_SECURITY_ACCESS_KEY: ${APP_SECURITY_ACCESS_KEY:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     depends_on:
       db:
         condition: service_healthy

@@ -4,6 +4,39 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: Access-key filter details (F2)
+
+- Decision:
+  - The filter decides exemptions on the container's decoded and normalized
+    path (`servletPath` plus `pathInfo`), never on the raw request URI. Exempt
+    are `/actuator/health`, `/swagger-ui.html`, `/v3/api-docs` and
+    `/swagger-ui`, each exactly or followed by `/`.
+  - A configured key that is blank counts as no key, so the filter is off;
+    the key is compared byte for byte in constant time.
+  - The 401 body is a fixed `ProblemDetail` JSON string written by the
+    filter as UTF-8 bytes; it never echoes the sent or the configured key.
+    Writing through `getWriter()` made Tomcat send
+    `application/problem+json;charset=ISO-8859-1`, unlike every other error.
+  - `DemoStartupCheck` (`@Profile("demo")`) fails startup with a message
+    naming the missing key. Compose passes `APP_SECURITY_ACCESS_KEY` and
+    `SPRING_PROFILES_ACTIVE`, both empty by default.
+  - The Gradle `test` task removes `APP_SECURITY_ACCESS_KEY` and
+    `SPRING_PROFILES_ACTIVE` from the test JVM's environment. Environment
+    variables outrank every properties file, so an exported `.env` turned
+    all 20 `CreateClientTest` cases into 401s; a test-config property
+    could not stop that.
+- Reason: a raw-URI check could be fooled by `..` segments; a real-server
+  test shows `/swagger-ui/../clients` gets 401. Compose turns an unset
+  variable into an empty one, and an empty key must not lock the API.
+  `MessageDigest.isEqual` does not reveal through timing how much of a
+  guessed key was right.
+- Rejected alternative, and why: Spring Security (a filter chain and its
+  configuration for one header check); `@ConditionalOnProperty` on the
+  filter (an empty property still matches it).
+- Constraint this creates: the check for a real OpenAI key (blank or
+  `not-set`) now exists in `DemoStartupCheck`; F4's gateways need the same
+  rule and should share one helper with it rather than copy it.
+
 ## 2026-12-17: Client creation details (F1)
 
 - Decision:
