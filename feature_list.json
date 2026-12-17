@@ -46,8 +46,18 @@
         "./scripts/e2e.sh http://localhost:8080 local-test-key",
         "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://localhost:8080/clients -H 'Content-Type: application/json' -d '{}' prints 401"
       ],
-      "state": "not_started",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-17 ./gradlew check: exit 0, 63 tests, 0 failed (commit 3851f5e)",
+        "2026-12-17 ./init.sh on a fresh clone of 3851f5e: exit 0, 63 tests",
+        "2026-12-17 APP_SECURITY_ACCESS_KEY=local-test-key compose stack healthy; host port 18080 through a scratch override because a process outside this repo held 8080",
+        "2026-12-17 ./scripts/e2e.sh http://localhost:18080 local-test-key: all 4 steps passed (401 without key, 201, 409, 400); with a wrong key: exit 1",
+        "2026-12-17 curl POST /clients without a key: 401 application/problem+json; /swagger-ui/../clients with --path-as-is: 401; /swagger-ui.html: 302",
+        "2026-12-17 SPRING_PROFILES_ACTIVE=demo without keys: container exits 1, log names APP_SECURITY_ACCESS_KEY",
+        "2026-12-17 mutation check: 18 mutations of AccessKeyFilter, DemoStartupCheck and OpenApiConfig, all caught",
+        "2026-12-17 qa-pilot audit (docs/qa/audit-report-F2.md): 4 Important and 4 Worth-fixing findings fixed, 1 dropped",
+        "2026-12-17 JaCoCo: AccessKeyFilter, DemoStartupCheck, OpenApiConfig at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: the filter in common, which writes its own ProblemDetail",
         "Scope: the demo profile startup checks",

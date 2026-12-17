@@ -5,9 +5,9 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Mark F1-create-client passing with its evidence".
+- Latest verified commit: "Mark F2-access-key passing with its evidence".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 31 tests). Needs Docker running for Testcontainers.
+  feature-list validator, 63 tests). Needs Docker running for Testcontainers.
 - Active feature: none
 - Blockers: none. CI has not run yet: the GitHub repository does not exist.
 
@@ -19,6 +19,8 @@ session entries can be deleted once their content is in git history.
       (`docs/qa/project-profile.md`), acceptance checklist on a fresh clone
 - [x] F1-create-client: `POST /clients`, 400 and 409 as ProblemDetail,
       `scripts/e2e.sh` (evidence in `feature_list.json`)
+- [x] F2-access-key: `X-API-Key` filter, `demo` startup check, OpenAPI
+      `apiKey` scheme (evidence in `feature_list.json`)
 
 ## In progress
 
@@ -31,7 +33,7 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F2-access-key (`feature_list.json`).
+1. F3-deploy-skeleton (`feature_list.json`); its EC2 steps are the human's.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -77,3 +79,17 @@ These need the human, not the agent:
   records live in the domain root package (recorded in `DECISIONS.md`);
   waiting for the human's answer before changing it.
 - Next best step: F2-access-key.
+
+### 2026-12-17: F2-access-key
+
+- Goal: an access key on every request except health and the API docs; a
+  `demo` profile that cannot start open or without a real OpenAI key.
+- Completed: `AccessKeyFilter`, `DemoStartupCheck`, `OpenApiConfig`, compose
+  and `.env.example` variables, the 401 step in `scripts/e2e.sh`, test plan
+  and audit in `docs/qa/`.
+- Verification run and result: see F2 evidence in `feature_list.json`.
+  Port 8080 on this machine was held by a process outside the repo, so the
+  stack ran on 18080 through a scratch override file.
+- Risk or unresolved issue: the `ARCHITECTURE.md` question from F1 is still
+  open; the demo is plain HTTP, so the key crosses the network in clear.
+- Next best step: F3-deploy-skeleton.
