@@ -1,0 +1,42 @@
+# Local runs and the demo use this file (ARCHITECTURE.md, "System shape").
+# Locally: docker compose up --build. On EC2: docker compose pull, then
+# docker compose up -d --no-build. Values come from .env (see .env.example).
+services:
+  app:
+    build: .
+    image: ${APP_IMAGE:-client-document-search:local}
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/search
+      SPRING_DATASOURCE_USERNAME: search
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-search}
+      # A missing or empty key becomes the placeholder, so the app still starts.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  db:
+    image: pgvector/pgvector:pg17
+    # No published port: only the app reaches the database, locally and on EC2.
+    environment:
+      POSTGRES_DB: search
+      POSTGRES_USER: search
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-search}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U search -d search"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
