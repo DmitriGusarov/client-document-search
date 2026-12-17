@@ -1,0 +1,52 @@
+package com.nevis.searchservice.common;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Maps the base exceptions to ProblemDetail responses. Extending ResponseEntityExceptionHandler
+ * makes Spring MVC's own 400s ProblemDetail too.
+ */
+@RestControllerAdvice
+class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+  @ExceptionHandler(ConflictException.class)
+  ProblemDetail handleConflict(ConflictException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+  }
+
+  /** Names each invalid field as it appears in the JSON body, for example social_links[0]. */
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<Map<String, String>> errors =
+        exception.getBindingResult().getFieldErrors().stream()
+            .map(
+                error ->
+                    Map.of(
+                        "field", toJsonName(error.getField()),
+                        "message", String.valueOf(error.getDefaultMessage())))
+            .toList();
+    exception.getBody().setProperty("errors", errors);
+    return super.handleMethodArgumentNotValid(exception, headers, status, request);
+  }
+
+  /** socialLinks[0] becomes social_links[0], matching the snake_case JSON body. */
+  private static String toJsonName(String field) {
+    return field.replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT);
+  }
+}

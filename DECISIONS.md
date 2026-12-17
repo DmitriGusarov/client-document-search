@@ -4,6 +4,32 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: Client creation details (F1)
+
+- Decision:
+  - Domain records (`Client`, `NewClient`) live in the domain's root
+    package, `<root>.client`, outside the `web`, `service` and `repository`
+    layers. The repository returns them, the service passes them through, and
+    the controller returns `Client` as the response body; only the request has
+    its own type (`CreateClientRequest`, for bean validation).
+  - A 400 from bean validation carries `errors`: a list of `field` and
+    `message`, with the field named as in the JSON body (`first_name`,
+    `social_links[0]`).
+  - `common` gets each base exception when a feature first throws it; F1 adds
+    only `ConflictException`.
+- Reason: a record in `client.service` used by the repository breaks the
+  `layers` rule (a repository may not use its service layer), and a separate
+  row type per layer duplicates the same six fields. Field names in the 400
+  tell the caller what to fix and let tests prove a 400 came from the right
+  field. Base exceptions that nothing throws would be untested code.
+- Rejected alternative, and why: records in `client.service` (breaks the
+  layer rule); separate row and response types (duplication with no
+  difference in shape yet); Spring's default 400 body (no field names);
+  adding all four base exceptions now (dead code until F5).
+- Constraint this creates: the root package of a domain holds only plain
+  records with no Spring or JDBC types. If the API shape of a client ever
+  differs from the stored one, add a response type in `client.web` then.
+
 ## 2026-12-17: The feature-list validator is a Gradle task
 
 - Decision: `./gradlew checkFeatureList`, defined in `build.gradle.kts` and
