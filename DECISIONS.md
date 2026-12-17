@@ -4,6 +4,39 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-17: The app starts with a placeholder or blank OpenAI key (init check)
+
+- Decision: `application.properties` sets
+  `spring.ai.openai.api-key=${OPENAI_API_KEY:not-set}`. No fix is needed for
+  a blank key: Spring AI 2.1.0 starts with it.
+- Reason: checked by running, as the "Stack" and "External embedding API"
+  entries require. `ApplicationStartupTest` starts the context with
+  `not-set`, and `BlankOpenAiKeyStartupTest` with an empty value (it asserts
+  the property really is empty). Both pass. With no key property at all the
+  context fails: Spring AI builds the OpenAI SDK clients eagerly
+  (`openAiSdkAudioSpeechModel`), and the SDK throws "At least one credential
+  source must be specified".
+- Rejected alternative, and why: an environment post-processor that turns a
+  blank key into `not-set` (not needed, since a blank key starts).
+- Constraint this creates: the `not-set` default in `application.properties`
+  must stay, or the app cannot start without a key. A blank key is accepted
+  by the SDK at startup and would only fail on the first call, so F4's
+  gateways must treat blank and `not-set` alike and fail fast, as
+  `ARCHITECTURE.md` already says.
+
+## 2026-12-17: springdoc-openapi 3.3.0 works with Spring Boot 4.2 (init check)
+
+- Decision: keep Spring Boot 4.2.0 with Spring AI 2.1.0, and use
+  springdoc-openapi 3.3.0 (`springdoc-openapi-starter-webmvc-ui`). The
+  fallback to Boot 4.1 with Spring AI 2.0.x is not needed.
+- Reason: springdoc 3.3.0 is built on `spring-boot-starter-parent` 4.2.0,
+  and `ApplicationStartupTest` proves it at runtime: `/v3/api-docs` returns
+  200 with an OpenAPI document and `/swagger-ui/index.html` returns 200.
+- Rejected alternative, and why: Boot 4.1 with Spring AI 2.0.x (the
+  fallback; only for when no springdoc release supports Boot 4.2).
+- Constraint this creates: upgrade springdoc and Spring Boot together;
+  `ApplicationStartupTest` fails if the pairing breaks.
+
 ## 2026-12-17: Base package and Java toolchain
 
 - Decision: the base package (`<root>` in `ARCHITECTURE.md`) is
