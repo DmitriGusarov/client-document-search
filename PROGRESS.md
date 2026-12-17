@@ -5,11 +5,13 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Mark F2-access-key passing with its evidence".
+- Latest verified commit: "Publish the image from CI and document the EC2 deploy".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 63 tests). Needs Docker running for Testcontainers.
-- Active feature: none
-- Blockers: none. CI has not run yet: the GitHub repository does not exist.
+- Active feature: F3-deploy-skeleton, waiting on the human (see
+  `session-handoff.md`)
+- Blockers: CI has not run yet: the GitHub repository exists (public,
+  empty) but nothing is pushed.
 
 ## Done
 
@@ -24,16 +26,17 @@ session entries can be deleted once their content is in git history.
 
 ## In progress
 
-- [ ] none
+- [ ] F3-deploy-skeleton: repository side done and verified locally; the
+      push, the public package and the EC2 deploy are the human's
 
 ## Known issues
 
-- `docs/DEPLOY.md` is named in `CLAUDE.md` but is written in F3;
-  `./gradlew recordFixtures` comes with F4.
+- `./gradlew recordFixtures` comes with F4.
 
 ## Next steps
 
-1. F3-deploy-skeleton (`feature_list.json`); its EC2 steps are the human's.
+1. Finish F3-deploy-skeleton once the human has pushed and deployed
+   (`session-handoff.md`), then F4-ai-and-fixtures.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -42,15 +45,15 @@ session entries can be deleted once their content is in git history.
 
 These need the human, not the agent:
 
-1. Create the public GitHub repository, turn on secret scanning with push
-   protection, add the remote and push (CI then runs `./gradlew check`).
+1. Turn on secret scanning with push protection in the GitHub repository
+   (created, empty) and push `main` (CI then runs `check` and `publish`).
 2. Run Claude Code on your own machine with Docker running; Testcontainers
    fails every integration test without Docker.
 3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
 4. Create the EC2 instance, its security group and `.env`, and run the
    deploy commands from `docs/DEPLOY.md` (F3, F9).
-5. Make the GHCR package public after the first push, and set a spending
-   limit in the OpenAI account.
+5. Make the GHCR package public after the first push (`docs/DEPLOY.md`),
+   and set a spending limit in the OpenAI account.
 6. Approve every `git push` when Claude Code asks.
 7. Submit through the Ashby link: the repo URL, the demo URL and the access
    key. The key never goes into the repo.
@@ -93,3 +96,15 @@ These need the human, not the agent:
 - Risk or unresolved issue: the `ARCHITECTURE.md` question from F1 is still
   open; the demo is plain HTTP, so the key crosses the network in clear.
 - Next best step: F3-deploy-skeleton.
+
+### 2026-12-17: F3-deploy-skeleton (in progress)
+
+- Goal: CI publishes the image; the demo on EC2 serves `POST /clients`
+  behind the access key.
+- Completed: the `publish` job, heap cap and restart policy in compose,
+  `docs/DEPLOY.md`, test plan in `docs/qa/test-plans/`.
+- Verification run and result: everything that runs on this machine
+  passed (see `session-handoff.md`); the GitHub run and the deploy wait
+  on the human.
+- Risk or unresolved issue: the `publish` job has never run on GitHub.
+- Next best step: the human pushes and deploys; then V2, V10, V11, V13.
