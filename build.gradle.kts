@@ -53,3 +53,22 @@ dependencyManagement {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+// Every resolved version is pinned in gradle.lockfile. After changing a
+// dependency, refresh it with: ./gradlew resolveAndLockAll --write-locks
+dependencyLocking {
+	lockAllConfigurations()
+}
+
+tasks.register("resolveAndLockAll") {
+	description = "Resolves every configuration so --write-locks records all of them."
+	notCompatibleWithConfigurationCache("resolves configurations at execution time")
+	doFirst {
+		require(gradle.startParameter.isWriteDependencyLocks) {
+			"run it as: ./gradlew resolveAndLockAll --write-locks"
+		}
+	}
+	doLast {
+		configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+	}
+}
