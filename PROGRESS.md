@@ -5,10 +5,10 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Add documents to clients with enrichment, chunks and embeddings".
+- Latest verified commit: "Search clients by every word of the query".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 143 tests). Needs Docker running for Testcontainers.
-- Active feature: none; F6-client-search is next. F3-deploy-skeleton is `blocked`,
+  feature-list validator, 164 tests). Needs Docker running for Testcontainers.
+- Active feature: none; F7-keyword-document-search is next. F3-deploy-skeleton is `blocked`,
   parked by the human until the push and the EC2 deploy (its notes in
   `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
@@ -24,6 +24,8 @@ session entries can be deleted once their content is in git history.
       `scripts/e2e.sh` (evidence in `feature_list.json`)
 - [x] F2-access-key: `X-API-Key` filter, `demo` startup check, OpenAPI
       `apiKey` scheme (evidence in `feature_list.json`)
+- [x] F6-client-search: `GET /search?q=` with client hits, every word
+      matching some field (evidence in `feature_list.json`)
 - [x] F5-add-document: `POST /clients/{id}/documents` with enrichment,
       chunks, embeddings and one transaction (evidence in `feature_list.json`)
 - [x] F4-ai-and-fixtures: AI gateways, chunker, recorded fakes, recorder and
@@ -43,7 +45,7 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F6-client-search. Finish F3 when the human has pushed and deployed.
+1. F7-keyword-document-search. Finish F3 when the human has pushed and deployed.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -143,4 +145,14 @@ These need the human, not the agent:
   the volume exists breaks the app's login (Postgres keeps the first
   password); `.env.example` should say so (F9).
 - Next best step: F6-client-search.
+
+### 2026-12-18: F6-client-search
+
+- Goal: `GET /search?q=` returns client hits as a typed list.
+- Completed: the client search query, `ClientSearchService`, the `search`
+  domain, the e2e step; test plan and audit in `docs/qa/`.
+- Verification run and result: see F6 evidence in `feature_list.json`.
+- Risk or unresolved issue: parallel mutation runs need memory; on this
+  machine two copies fit, four did not.
+- Next best step: F7-keyword-document-search.
 

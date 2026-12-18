@@ -168,8 +168,17 @@
         "docker compose up --build -d",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-18 ./gradlew check: exit 0, 164 tests, 0 failed (commit 5f48ee9)",
+        "2026-12-18 ./init.sh on a fresh clone of 5f48ee9: exit 0, 164 tests",
+        "2026-12-18 docker compose up --build -d: app and db healthy",
+        "2026-12-18 ./scripts/e2e.sh http://localhost:8080: all 7 steps passed, including search clients for NevisWealth (200, the run's client found)",
+        "2026-12-18 live GET /search?q=NevisWealth: typed hits {type: client, client fields, matched_fields: [email]}",
+        "2026-12-18 mutation check: 26 mutations, all caught (escaping and its order, splitting, AND vs OR, coalesce, ILIKE, each field, matched_fields, ordering and the id tie-break, the cap and its default, @NotBlank, the type value), run in parallel scratchpad copies",
+        "2026-12-18 qa-pilot audit (docs/qa/audit-report-F6.md): 1 Critical, 3 Important and 4 Worth-fixing findings fixed, 3 dropped",
+        "2026-12-18 JaCoCo: client and search packages at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: search controller and service",
         "Scope: the client search repository with LIKE escaping, matched_fields, ordering by last name, first name, id, and the cap of 10",
