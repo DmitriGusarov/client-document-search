@@ -20,6 +20,8 @@ class FixtureRecorderTest {
 
   private static final ChunkingProperties CHUNKING = new ChunkingProperties(400, 50);
   private static final Path CORPUS = Path.of("src/test/resources/fixtures/corpus.json");
+  private static final Path RECORDINGS =
+      Path.of("src/test/resources/fixtures/openai-recordings.json");
 
   @Test
   void recordsEveryTextThePipelineSendsForTheCorpus(@TempDir Path dir) throws IOException {
@@ -32,21 +34,19 @@ class FixtureRecorderTest {
         .write(file);
 
     var replay = new FakeOpenAi(Recordings.read(file));
-    var embeddings = new EmbeddingGateway(new RecordedEmbeddingModel(replay), "test");
-    var enrichment = new EnrichmentGateway(new RecordedChatModel(replay), "test");
-    var chunker = new Chunker(CHUNKING);
-    assertThatCode(
-            () -> {
-              for (var document : corpus.documents()) {
-                var enriched = enrichment.enrich(document.title(), document.content());
-                var chunks = chunker.chunk(document.title(), document.content(), enriched);
-                embeddings.embed(chunks.stream().map(Chunk::embeddingText).toList());
-              }
-              corpus.queries().forEach(embeddings::embed);
-            })
-        .doesNotThrowAnyException();
+    assertThatCode(() -> runPipeline(corpus, replay)).doesNotThrowAnyException();
     assertThat(new RecordedEmbeddingModel(replay).embed("NevisWealth"))
         .isEqualTo(FakeOpenAi.vectorFor("NevisWealth"));
+  }
+
+  @Test
+  void theCommittedRecordingsCoverEveryTextTheCorpusSends() throws IOException {
+    // Replays through the real gateways: an unrecorded text, an answer that fails validation or
+    // a vector of the wrong size each throw, so this fails when the corpus or the chunking
+    // drifts from the recordings.
+    var committed = new FakeOpenAi(Recordings.read(RECORDINGS));
+
+    assertThatCode(() -> runPipeline(Corpus.read(CORPUS), committed)).doesNotThrowAnyException();
   }
 
   @Test
@@ -60,5 +60,17 @@ class FixtureRecorderTest {
       // gpt-6 models refuse temperature unless reasoning effort is none, so none may be sent.
       assertThat(chat.getOptions().getTemperature()).isNull();
     }
+  }
+
+  private static void runPipeline(Corpus corpus, FakeOpenAi openAi) {
+    var embeddings = new EmbeddingGateway(new RecordedEmbeddingModel(openAi), "test");
+    var enrichment = new EnrichmentGateway(new RecordedChatModel(openAi), "test");
+    var chunker = new Chunker(CHUNKING);
+    for (var document : corpus.documents()) {
+      var enriched = enrichment.enrich(document.title(), document.content());
+      var chunks = chunker.chunk(document.title(), document.content(), enriched);
+      embeddings.embed(chunks.stream().map(Chunk::embeddingText).toList());
+    }
+    corpus.queries().forEach(embeddings::embed);
   }
 }
