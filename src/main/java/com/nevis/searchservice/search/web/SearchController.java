@@ -1,8 +1,15 @@
 package com.nevis.searchservice.search.web;
 
+import static com.nevis.searchservice.common.ApiDocs.PROBLEM;
+import static com.nevis.searchservice.common.ApiDocs.PROBLEM_JSON;
+
 import com.nevis.searchservice.search.SearchHit;
 import com.nevis.searchservice.search.service.SearchService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.constraints.NotBlank;
@@ -25,6 +32,11 @@ class SearchController {
 
   /** A missing q fails parameter binding and a blank q fails method validation: both 400. */
   @GetMapping("/search")
+  @Operation(
+      summary = "Search clients and documents",
+      description =
+          "Clients whose first name, last name, email or description contain every word of q"
+              + " (at most 10), then documents found by meaning and by keyword (at most 20).")
   @ApiResponse(
       responseCode = "200",
       description = "Clients first, then documents in fused order.",
@@ -34,7 +46,26 @@ class SearchController {
               description =
                   "keyword-only when the query could not be embedded (OpenAI unavailable or no"
                       + " key): documents were found by keyword alone. Absent otherwise.",
-              schema = @Schema(type = "string", allowableValues = "keyword-only")))
+              schema = @Schema(type = "string", allowableValues = "keyword-only")),
+      content =
+          @Content(
+              array = @ArraySchema(schema = @Schema(implementation = SearchHit.class)),
+              examples = {
+                @ExampleObject(
+                    name = "NevisWealth",
+                    description = "The brief's client example: the email's domain matches.",
+                    value = SearchExamples.NEVIS_WEALTH),
+                @ExampleObject(
+                    name = "address proof",
+                    description =
+                        "The brief's document example: the utility bill is found by meaning"
+                            + " and by its enrichment tags, the bank statement by meaning.",
+                    value = SearchExamples.ADDRESS_PROOF)
+              }))
+  @ApiResponse(
+      responseCode = "400",
+      description = "q is missing or blank.",
+      content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM)))
   ResponseEntity<List<SearchHit>> search(@RequestParam @NotBlank String q) {
     var result = searchService.search(q);
     var response = ResponseEntity.ok();

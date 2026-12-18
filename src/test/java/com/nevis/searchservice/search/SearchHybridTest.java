@@ -180,7 +180,8 @@ class SearchHybridTest {
         .asString()
         .contains("keyword-only");
     // Declaring the response must not drop the list schema springdoc infers from the method.
-    json.extractingPath("$.paths['/search'].get.responses['200'].content['*/*'].schema.type")
+    json.extractingPath(
+            "$.paths['/search'].get.responses['200'].content['application/json'].schema.type")
         .isEqualTo("array");
   }
 

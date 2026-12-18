@@ -275,7 +275,7 @@
         "the init acceptance checklist (harness-rules playbooks/init-new-repo.md) on a fresh clone",
         "git log -p --all | grep -nE 'sk-[A-Za-z0-9_-]{20,}' finds nothing (no secret in the git history)"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: the README, leading with what the service does, the API and the two brief examples with real requests and responses",

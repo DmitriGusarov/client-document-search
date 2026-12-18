@@ -4,6 +4,38 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-18: Documentation and demo details (F9)
+
+- Decision:
+  - The OpenAPI document is tested like code (`OpenApiDocsTest`): JSON
+    names, the hit `oneOf`, every response per operation with its media
+    type, the `Problem` schema, examples and `info`.
+  - springdoc's schemas get snake_case from a swagger-core `ModelResolver`
+    with its own SNAKE_CASE mapper: swagger-core 3 reads models with its own
+    Jackson 3 mapper, which ignores `spring.jackson.property-naming-strategy`,
+    so Swagger showed `firstName` for a field the API calls `first_name`.
+  - Errors share one hand-written `Problem` schema (title, status, detail,
+    and `errors[]` for an invalid body). The 401 is added to every operation
+    by an `OpenApiCustomizer`, because it comes from `AccessKeyFilter`, not
+    from a controller.
+  - The `/search` examples are real responses from the seeded data, kept in
+    `SearchExamples`; a test compares each item's keys with its hit schema.
+  - `scripts/seed.sh` is a bash entry point around an embedded Python
+    script (python3 is on Ubuntu 24.04 and on reviewers' machines; JSON in
+    bash would need jq). It is safe to re-run: a client that exists (409) is
+    skipped with its documents. If a document fails, the error names the
+    client id and the remaining documents, since no endpoint can find the
+    client again.
+- Reason: a reviewer reads Swagger before the code, and the brief asks for
+  API documentation; an untested document drifted from the API without
+  anyone noticing (the camelCase names).
+- Rejected alternative, and why: a hand-written OpenAPI file (drifts from
+  the code); `@JsonProperty` on every field (repeats the naming strategy);
+  `produces` on each mapping instead of springdoc's default media type
+  (changes content negotiation, not just the docs).
+- Constraint this creates: a new field or endpoint changes the OpenAPI
+  tests; the examples must be refreshed when a hit's fields change.
+
 ## 2026-12-18: Semantic search and fusion details (F8)
 
 - Decision:
