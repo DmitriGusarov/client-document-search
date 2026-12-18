@@ -4,6 +4,43 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-18: Document creation details (F5)
+
+- Decision:
+  - The content limit counts characters as code points
+    (`codePointCount`), as Postgres `length()` does, so an emoji counts
+    once.
+  - When enrichment fails, the 201 body keeps the fields: `summary` and
+    `document_type` are null and `tags` is `[]`, like a client's null
+    `description`.
+  - A 503 never carries the model's error text, which may repeat request
+    details; the cause is logged. Only a missing key gets its own message,
+    which says how to fix it. The gateways signal it with
+    `OpenAiKeyNotSetException`, a subclass of `AiUnavailableException`.
+  - The 404 detail names the client id.
+  - The `INSERT` takes its inputs from one `VALUES` row and builds `tsv`
+    from those columns, so each value is bound once; `coalesce` keeps a
+    null summary or type from making the whole `tsv` null.
+  - `Document`, `NewDocument` and `NewChunk` live in `<root>.document`, as
+    the F1 entry set for domain records. A chunk's kind is stored as the
+    text `content` or `profile`, mapped from `ChunkKind` in the service,
+    because a repository may not use `ai`.
+  - Tests: `FakeOpenAi.failNextEmbeddingCall()` fails only the next
+    embedding call, so a test can fail the embedding after a successful
+    enrichment; the canned enrichment's type is `specimen`, a word in no
+    other field, so a test can see the type's weight in `tsv`.
+    `TestDatabase.empty` deletes children first, now that documents
+    reference clients.
+- Reason: the brief says to return proper HTTP codes; a caller can act on
+  "the key is not set" but not on a provider's stack of errors. Counting
+  UTF-16 units would make the limit depend on the alphabet.
+- Rejected alternative, and why: dropping the enrichment fields from the
+  body on failure (clients would need two shapes); passing the model's
+  message through (leaks details); repeating parameters in the `INSERT`
+  (one value bound twice can drift).
+- Constraint this creates: the 503 text is generic, so diagnosing an
+  embedding failure needs the app log.
+
 ## 2026-12-17: AI gateways, chunker and fixture details (F4)
 
 - Decision:

@@ -53,11 +53,27 @@ grep -q "\"email\":\"$EMAIL\"" "$BODY_FILE" || fail \
   "create client: the response does not echo the email" \
   "the created client is returned in snake_case with the email as sent" \
   "compare the body with the Client schema in ARCHITECTURE.md"
+CLIENT_ID=$(grep -o '"id":"[^"]*"' "$BODY_FILE" | head -1 | cut -d'"' -f4)
 
 status=$(post /clients "{\"first_name\": \"John\", \"last_name\": \"Doe\", \"email\": \"${EMAIL^^}\"}")
 expect "duplicate email in another letter case" 409 "$status"
 
 status=$(post /clients '{"first_name": "John", "last_name": "Doe", "email": "not-an-email"}')
 expect "invalid email" 400 "$status"
+
+# Documents need a real OpenAI key on the server: without one this step gets 503.
+BILL='{"title": "Electricity bill March", "content": "ewz Elektrizitaetswerk der Stadt Zuerich\nCustomer: John Doe, Seefeldstrasse 42, 8008 Zuerich\nBilling period: 1 March to 31 March\nConsumption: 212 kWh\nAmount due: CHF 68.40, payable by 30 April."}'
+status=$(post "/clients/$CLIENT_ID/documents" "$BILL")
+expect "add a document" 201 "$status"
+grep -q '"summary":"' "$BODY_FILE" || fail \
+  "add a document: the response has no summary" \
+  "with a working key the document is enriched with a summary, a type and tags" \
+  "look for \"Enrichment failed\" in the app logs (docker compose logs app)"
+
+status=$(post "/clients/00000000-0000-0000-0000-000000000000/documents" "$BILL")
+expect "add a document to an unknown client" 404 "$status"
+
+status=$(post "/clients/$CLIENT_ID/documents" '{"title": " ", "content": "Some text"}')
+expect "add a document with a blank title" 400 "$status"
 
 echo "e2e: all steps passed against $BASE_URL"

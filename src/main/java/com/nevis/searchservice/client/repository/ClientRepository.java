@@ -36,6 +36,13 @@ public class ClientRepository {
         .single();
   }
 
+  public boolean exists(UUID id) {
+    return jdbc.sql("SELECT EXISTS (SELECT 1 FROM clients WHERE id = ?)")
+        .param(id)
+        .query(Boolean.class)
+        .single();
+  }
+
   private static Client toClient(ResultSet rs, int rowNum) throws SQLException {
     return new Client(
         rs.getObject("id", UUID.class),

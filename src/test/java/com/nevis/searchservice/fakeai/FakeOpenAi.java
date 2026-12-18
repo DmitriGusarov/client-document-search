@@ -26,6 +26,7 @@ public final class FakeOpenAi {
   private final Recordings recordings;
   private boolean deterministic;
   private boolean failNext;
+  private boolean failNextEmbedding;
   private int calls;
 
   public FakeOpenAi(Recordings recordings) {
@@ -43,7 +44,12 @@ public final class FakeOpenAi {
     failNext = true;
   }
 
-  /** Hash-based vectors and a canned enrichment; only for tests that are not about ranking. */
+  /** Makes the next embedding call throw, while chat calls keep working. */
+  public synchronized void failNextEmbeddingCall() {
+    failNextEmbedding = true;
+  }
+
+  /** Hash-based vectors and a canned enrichment; only for validation, limit and failure tests. */
   public synchronized void useDeterministic() {
     deterministic = true;
   }
@@ -51,6 +57,7 @@ public final class FakeOpenAi {
   public synchronized void reset() {
     deterministic = false;
     failNext = false;
+    failNextEmbedding = false;
     calls = 0;
   }
 
@@ -60,6 +67,11 @@ public final class FakeOpenAi {
 
   synchronized List<float[]> embeddings(List<String> texts) {
     countCall();
+    if (failNextEmbedding) {
+      failNextEmbedding = false;
+      throw new IllegalStateException(
+          "FakeOpenAi failure switch: this embedding call fails on purpose.");
+    }
     return texts.stream().map(this::embedding).toList();
   }
 

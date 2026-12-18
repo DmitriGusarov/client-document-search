@@ -130,7 +130,7 @@
         "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: Flyway V2: the vector extension, documents, document_chunks, indexes",

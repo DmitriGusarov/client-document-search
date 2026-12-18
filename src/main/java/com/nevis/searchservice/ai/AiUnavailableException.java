@@ -10,8 +10,4 @@ public class AiUnavailableException extends RuntimeException {
   public AiUnavailableException(String message, Throwable cause) {
     super(message, cause);
   }
-
-  static AiUnavailableException noKey() {
-    return new AiUnavailableException("OPENAI_API_KEY is not set, so the model is not called.");
-  }
 }

@@ -21,9 +21,24 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+  @ExceptionHandler(BadRequestException.class)
+  ProblemDetail handleBadRequest(BadRequestException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+  }
+
+  @ExceptionHandler(NotFoundException.class)
+  ProblemDetail handleNotFound(NotFoundException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+  }
+
   @ExceptionHandler(ConflictException.class)
   ProblemDetail handleConflict(ConflictException exception) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+  }
+
+  @ExceptionHandler(ServiceUnavailableException.class)
+  ProblemDetail handleServiceUnavailable(ServiceUnavailableException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
   }
 
   /** Names each invalid field as it appears in the JSON body, for example social_links[0]. */

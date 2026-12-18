@@ -47,8 +47,9 @@ rows. Each feature that changes the API extends `e2e.sh`.
 - Names say the behaviour and the condition, for example
   `returns409WhenEmailDiffersOnlyInLetterCase`.
 - Every limit is tested on both sides: limit - 1, limit, limit + 1.
-- Assert outcomes, not calls. The one exception is "no model call before the
-  404", because not calling OpenAI is the requirement.
+- Assert outcomes, not calls. The one exception is "no model call" where the
+  request flow requires it (before the content-length 400 and the 404, and
+  without a key), because not calling OpenAI is the requirement.
 - No redundant tests: each one must be able to catch a defect the others
   miss.
 

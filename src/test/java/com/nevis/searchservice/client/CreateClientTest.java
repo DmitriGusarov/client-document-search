@@ -3,6 +3,7 @@ package com.nevis.searchservice.client;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nevis.searchservice.TestDatabase;
 import com.nevis.searchservice.TestcontainersConfiguration;
 import java.io.UnsupportedEncodingException;
 import java.sql.Array;
@@ -36,8 +37,8 @@ class CreateClientTest {
   @Autowired private JdbcClient jdbc;
 
   @BeforeEach
-  void emptyClients() {
-    jdbc.sql("DELETE FROM clients").update();
+  void emptyDatabase() {
+    TestDatabase.empty(jdbc);
   }
 
   @Test

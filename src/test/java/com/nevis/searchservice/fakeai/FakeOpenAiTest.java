@@ -65,11 +65,25 @@ class FakeOpenAiTest {
   }
 
   @Test
-  void resetClearsTheSwitchAndDeterministicModeAndTheCallCount() {
+  void failsOnlyTheNextEmbeddingCallAfterTheEmbeddingSwitchAndLeavesChatWorking() {
+    var model = new RecordedEmbeddingModel(fake);
+    fake.failNextEmbeddingCall();
+
+    assertThat(new RecordedChatModel(fake).call(PROMPT).getResult().getOutput().getText())
+        .isEqualTo("{\"summary\": \"recorded\"}");
+    assertThatThrownBy(() -> model.embed("utility bill"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("failure switch");
+    assertThat(model.embed("utility bill")).isEqualTo(VECTOR);
+  }
+
+  @Test
+  void resetClearsTheSwitchesAndDeterministicModeAndTheCallCount() {
     var model = new RecordedEmbeddingModel(fake);
     fake.useDeterministic();
     model.embed("unrecorded");
     fake.failNextCall();
+    fake.failNextEmbeddingCall();
 
     fake.reset();
 

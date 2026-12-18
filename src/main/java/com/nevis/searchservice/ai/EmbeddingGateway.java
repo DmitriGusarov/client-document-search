@@ -38,7 +38,7 @@ public class EmbeddingGateway {
   /** One vector per text, in the order of the texts. */
   public List<float[]> embed(List<String> texts) {
     if (!keyUsable) {
-      throw AiUnavailableException.noKey();
+      throw new OpenAiKeyNotSetException();
     }
     List<float[]> vectors;
     try {

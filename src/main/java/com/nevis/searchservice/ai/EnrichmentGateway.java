@@ -34,7 +34,7 @@ public class EnrichmentGateway {
 
   public Enrichment enrich(String title, String content) {
     if (!keyUsable) {
-      throw AiUnavailableException.noKey();
+      throw new OpenAiKeyNotSetException();
     }
     Enrichment enrichment;
     try {

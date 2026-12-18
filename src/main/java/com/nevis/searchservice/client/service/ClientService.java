@@ -3,6 +3,7 @@ package com.nevis.searchservice.client.service;
 import com.nevis.searchservice.client.Client;
 import com.nevis.searchservice.client.NewClient;
 import com.nevis.searchservice.client.repository.ClientRepository;
+import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,13 @@ public class ClientService {
       return clientRepository.insert(client);
     } catch (DuplicateKeyException e) {
       throw new DuplicateEmailException();
+    }
+  }
+
+  /** Throws a 404 exception when no client has this id. */
+  public void requireExists(UUID id) {
+    if (!clientRepository.exists(id)) {
+      throw new ClientNotFoundException(id);
     }
   }
 }
