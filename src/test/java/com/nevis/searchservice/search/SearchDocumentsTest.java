@@ -12,10 +12,12 @@ import java.io.UnsupportedEncodingException;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -144,23 +146,24 @@ class SearchDocumentsTest {
   @Test
   void ranksAWordInTheTitleAboveTheSameWordOnceInTheContent() {
     openAi.useDeterministic();
-    UUID clientId = TestDatabase.insertClient(jdbc);
-    String inTitle = addDocument(clientId, "Zeppelin note", "Plain text.");
-    // A content match with the smaller id: an order by id alone would put it first.
-    List<String> inContent = addUntilOneSortsBefore(inTitle, clientId, "Plain note", "A zeppelin.");
+    var expected =
+        addPairsUntilIdOrderDiffers(
+            TestDatabase.insertClient(jdbc), "Zeppelin note", "Plain text.", "A zeppelin.");
 
-    assertThat(documentIds(search("zeppelin")))
-        .containsExactlyElementsOf(concat(inTitle, inContent));
+    assertThat(documentIds(search("zeppelin"))).containsExactlyElementsOf(expected);
   }
 
   @Test
   void ranksMoreMatchesAboveFewerInTheSameField() {
     openAi.useDeterministic();
-    UUID clientId = TestDatabase.insertClient(jdbc);
-    String twice = addDocument(clientId, "Plain note", "A zeppelin and another zeppelin.");
-    List<String> once = addUntilOneSortsBefore(twice, clientId, "Plain note", "A zeppelin.");
+    var expected =
+        addPairsUntilIdOrderDiffers(
+            TestDatabase.insertClient(jdbc),
+            "Plain note",
+            "A zeppelin and another zeppelin.",
+            "A zeppelin.");
 
-    assertThat(documentIds(search("zeppelin"))).containsExactlyElementsOf(concat(twice, once));
+    assertThat(documentIds(search("zeppelin"))).containsExactlyElementsOf(expected);
   }
 
   @Test
@@ -217,22 +220,23 @@ class SearchDocumentsTest {
   }
 
   /**
-   * Adds documents until one gets an id that sorts before {@code id}, so that an order by id alone
-   * would differ from the expected one; returns their ids in id order.
+   * Adds pairs of documents: one with {@code higherTitle} and {@code higherContent}, which should
+   * rank higher, and one titled "Plain note" with {@code lowerContent}. It stops once some lower
+   * document has an id below some higher one, so that an order by id alone would differ from the
+   * expected order: after k pairs the chance of going on is 1 / C(2k, k), and 10 pairs stay within
+   * the cap of 20. Returns the expected order: the higher documents, then the lower ones, each by
+   * id.
    */
-  private List<String> addUntilOneSortsBefore(
-      String id, UUID clientId, String title, String content) {
-    List<String> added = new ArrayList<>();
+  private List<String> addPairsUntilIdOrderDiffers(
+      UUID clientId, String higherTitle, String higherContent, String lowerContent) {
+    List<String> higher = new ArrayList<>();
+    List<String> lower = new ArrayList<>();
     do {
-      added.add(addDocument(clientId, title, content));
-    } while (added.getLast().compareTo(id) > 0);
-    return added.stream().sorted().toList();
-  }
-
-  private static List<String> concat(String first, List<String> rest) {
-    List<String> all = new ArrayList<>(List.of(first));
-    all.addAll(rest);
-    return all;
+      higher.add(addDocument(clientId, higherTitle, higherContent));
+      lower.add(addDocument(clientId, "Plain note", lowerContent));
+    } while (Collections.min(lower).compareTo(Collections.max(higher)) > 0 && higher.size() < 10);
+    assertThat(Collections.min(lower)).isLessThan(Collections.max(higher));
+    return Stream.concat(higher.stream().sorted(), lower.stream().sorted()).toList();
   }
 
   private MvcTestResult search(String q) {
