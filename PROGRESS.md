@@ -5,11 +5,10 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Add the AI gateways, the chunker and the recorded OpenAI fakes".
+- Latest verified commit: "Commit the recorded OpenAI outputs for the test corpus".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 121 tests). Needs Docker running for Testcontainers.
-- Active feature: F4-ai-and-fixtures, waiting for the human's
-  `./gradlew recordFixtures` (see `session-handoff.md`). F3-deploy-skeleton is `blocked`,
+  feature-list validator, 122 tests). Needs Docker running for Testcontainers.
+- Active feature: none; F5-add-document is next. F3-deploy-skeleton is `blocked`,
   parked by the human until the push and the EC2 deploy (its notes in
   `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
@@ -25,24 +24,24 @@ session entries can be deleted once their content is in git history.
       `scripts/e2e.sh` (evidence in `feature_list.json`)
 - [x] F2-access-key: `X-API-Key` filter, `demo` startup check, OpenAPI
       `apiKey` scheme (evidence in `feature_list.json`)
+- [x] F4-ai-and-fixtures: AI gateways, chunker, recorded fakes, recorder and
+      the committed recordings (gpt-6-luna, text-embedding-3-small)
 
 ## In progress
 
-- [ ] F4-ai-and-fixtures: code, fakes and recorder done and verified; the
-      recordings file waits for the human
 - [ ] F3-deploy-skeleton (`blocked`): repository side done and verified
       locally; the push, the public package and the EC2 deploy are the
       human's
 
 ## Known issues
 
-- `./gradlew recordFixtures` comes with F4.
+- `./gradlew recordFixtures` prints `BUILD SUCCESSFUL` even when an
+  enrichment fails; read its output for `Enrichment of ... failed`.
+  `FixtureRecorderTest` catches an incomplete file before it is committed.
 
 ## Next steps
 
-1. Finish F4 once the human has run `./gradlew recordFixtures`
-   (`session-handoff.md`), then F5-add-document. Finish F3 when the human
-   has pushed and deployed.
+1. F5-add-document. Finish F3 when the human has pushed and deployed.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -116,12 +115,16 @@ These need the human, not the agent:
 - Next best step: the human parked the deploy; F3 is `blocked` and F4 is
   next. When the human pushes and deploys: V2, V10, V11, V13.
 
-### 2026-12-17: F4-ai-and-fixtures (in progress)
+### 2026-12-17/18: F4-ai-and-fixtures
 
 - Goal: AI gateways, chunker, recorded OpenAI fakes and the recorder.
-- Completed: see `session-handoff.md`; test plan and audit in `docs/qa/`.
-- Verification run and result: `./gradlew check` passes with 121 tests;
-  29 mutations caught (one equivalent); JaCoCo 100% for `ai`.
-- Risk or unresolved issue: the first real OpenAI calls happen in the
-  human's recording run; gpt-6-luna's structured output is untested live.
-- Next best step: the human runs `./gradlew recordFixtures`.
+- Completed: `ai` package, `OpenAiKeys`, fakes, corpus, recorder, the
+  recordings file; test plan and audit in `docs/qa/`.
+- Verification run and result: see F4 evidence in `feature_list.json`.
+  Two recording runs failed before the third passed: the recorder dropped
+  the OpenAI chat options, then `gpt-5-mini` turned out shut down; the
+  human chose `gpt-6-luna` (DECISIONS.md).
+- Risk or unresolved issue: the app's own call path to OpenAI (not the
+  recorder) has not run live yet; the first live check is F5 on the
+  compose stack with a key, or the demo.
+- Next best step: F5-add-document.

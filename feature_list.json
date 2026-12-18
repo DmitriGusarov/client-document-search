@@ -99,8 +99,17 @@
         "./gradlew check",
         "the human runs ./gradlew recordFixtures; the agent commits src/test/resources/fixtures/openai-recordings.json and ./gradlew check passes on it"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-18 ./gradlew check: exit 0, 122 tests, 0 failed (commit a93e1c2)",
+        "2026-12-18 ./init.sh on a fresh clone of a93e1c2: exit 0, 122 tests",
+        "2026-12-18 the human's ./gradlew recordFixtures (gpt-6-luna, text-embedding-3-small): 17 embeddings and 5 chat answers, no enrichment failure; committed in a93e1c2",
+        "2026-12-18 FixtureRecorderTest replays the corpus from the committed file through the real gateways; with one corpus query changed it failed naming the missing text",
+        "2026-12-18 the first two recording runs failed (recorder dropped OpenAI chat options; gpt-5-mini shut down); fixed in 5bc227d and f8d140a, see docs/failure-log.md",
+        "2026-12-17 mutation check: 29 mutations of the ai package, OpenAiKeys and the fakes; 28 caught, 1 equivalent (keepSeparator is already the default)",
+        "2026-12-17 qa-pilot audit (docs/qa/audit-report-F4.md): all verified findings fixed, 1 dropped",
+        "2026-12-17 JaCoCo: ai package and OpenAiKeys at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: EmbeddingGateway; EnrichmentGateway (structured output into a record with summary, type and tags); Chunker wrapping TokenTextSplitter (400 tokens, 50 overlap); AiUnavailableException; fail fast without a network call on a blank or not-set key",
         "Scope: the corpus at src/test/resources/fixtures/corpus.json: a client at neviswealth.com, a utility bill, a passport scan, a bank statement with an invoice number, an employment contract, an investment review",
