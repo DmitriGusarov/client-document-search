@@ -34,7 +34,10 @@ rows. Each feature that changes the API extends `e2e.sh`.
 - A per-test switch makes the next call throw; it resets after each test.
 - Deterministic mode (opt-in per test) returns stable hash-based vectors and
   canned enrichment. Use it only for tests about validation, limits and
-  failure paths. Ranking tests always use recordings.
+  failure paths, and for keyword-search tests that need text the corpus
+  lacks (the keyword leg reads only the stored text and the canned
+  enrichment, never a vector). Semantic and hybrid ranking tests always use
+  recordings.
 - Tests set `spring.ai.openai.api-key=test`, so the gateways reach the fakes.
 - The corpus is `src/test/resources/fixtures/corpus.json`, shared with
   `scripts/seed.sh` and `scripts/e2e.sh`.

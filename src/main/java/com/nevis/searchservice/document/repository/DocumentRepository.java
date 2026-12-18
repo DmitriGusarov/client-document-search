@@ -1,6 +1,7 @@
 package com.nevis.searchservice.document.repository;
 
 import com.nevis.searchservice.document.Document;
+import com.nevis.searchservice.document.DocumentMatch;
 import com.nevis.searchservice.document.NewChunk;
 import com.nevis.searchservice.document.NewDocument;
 import com.pgvector.PGvector;
@@ -72,6 +73,41 @@ public class DocumentRepository {
                     })
             .toList());
     return stored;
+  }
+
+  /**
+   * Documents whose tsv matches websearch_to_tsquery('english', q), best ts_rank_cd first, ties by
+   * id. The snippet is a ts_headline excerpt of the content without markup, computed only for the
+   * rows returned. A q without lexemes matches nothing.
+   */
+  public List<DocumentMatch> searchByKeyword(String q, int limit) {
+    return jdbc.sql(
+            """
+            SELECT id, client_id, title, document_type, summary, created_at,
+                   ts_headline('english', content, query, 'StartSel="", StopSel=""') AS snippet
+            FROM (
+              SELECT d.id, d.client_id, d.title, d.document_type, d.summary, d.created_at,
+                     d.content, query, ts_rank_cd(d.tsv, query) AS rank
+              FROM documents d, websearch_to_tsquery('english', ?) AS query
+              WHERE d.tsv @@ query
+              ORDER BY rank DESC, d.id
+              LIMIT ?
+            ) top
+            ORDER BY rank DESC, id
+            """)
+        .params(q, limit)
+        .query(
+            (rs, rowNum) ->
+                new DocumentMatch(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("client_id", UUID.class),
+                    rs.getString("title"),
+                    rs.getString("document_type"),
+                    rs.getString("summary"),
+                    rs.getObject("created_at", OffsetDateTime.class),
+                    rs.getString("snippet"),
+                    List.of("keyword")))
+        .list();
   }
 
   private static Document toDocument(ResultSet rs, int rowNum) throws SQLException {

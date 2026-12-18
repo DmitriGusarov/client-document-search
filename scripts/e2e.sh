@@ -62,9 +62,13 @@ status=$(post /clients '{"first_name": "John", "last_name": "Doe", "email": "not
 expect "invalid email" 400 "$status"
 
 # Documents need a real OpenAI key on the server: without one this step gets 503.
-BILL='{"title": "Electricity bill March", "content": "ewz Elektrizitaetswerk der Stadt Zuerich\nCustomer: John Doe, Seefeldstrasse 42, 8008 Zuerich\nBilling period: 1 March to 31 March\nConsumption: 212 kWh\nAmount due: CHF 68.40, payable by 30 April."}'
+# A word unique to this run: the bill's invoice number and a client search term.
+RUN_WORD="${EMAIL%%@*}"
+INVOICE="INV-${RUN_WORD#e2e-}"
+BILL="{\"title\": \"Electricity bill March\", \"content\": \"ewz Elektrizitaetswerk der Stadt Zuerich\\nCustomer: John Doe, Seefeldstrasse 42, 8008 Zuerich\\nInvoice $INVOICE\\nBilling period: 1 March to 31 March\\nConsumption: 212 kWh\\nAmount due: CHF 68.40, payable by 30 April.\"}"
 status=$(post "/clients/$CLIENT_ID/documents" "$BILL")
 expect "add a document" 201 "$status"
+DOCUMENT_ID=$(grep -o '"id":"[^"]*"' "$BODY_FILE" | head -1 | cut -d'"' -f4)
 grep -q '"summary":"' "$BODY_FILE" || fail \
   "add a document: the response has no summary" \
   "with a working key the document is enriched with a summary, a type and tags" \
@@ -79,7 +83,6 @@ expect "add a document with a blank title" 400 "$status"
 # The brief's client example: the domain of the email finds the client. The
 # second word, unique to this run, keeps earlier runs' John Does from filling
 # the cap of 10 and shows that every word must match.
-RUN_WORD="${EMAIL%%@*}"
 status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" \
   "$BASE_URL/search?q=NevisWealth%20$RUN_WORD")
 expect "search clients for NevisWealth" 200 "$status"
@@ -87,5 +90,13 @@ grep -q "\"email\":\"$EMAIL\"" "$BODY_FILE" || fail \
   "search clients for NevisWealth: the client created above is not in the results" \
   "every word of q must match first name, last name, email or description" \
   "check the client search query in ClientRepository"
+
+# Keyword search: the invoice number finds the bill added above.
+status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" "$BASE_URL/search?q=$INVOICE")
+expect "search documents for the invoice number" 200 "$status"
+grep -q "\"type\":\"document\",\"id\":\"$DOCUMENT_ID\"" "$BODY_FILE" || fail \
+  "search documents for the invoice number: the bill added above is not in the results" \
+  "the keyword leg searches the document's tsv with websearch_to_tsquery" \
+  "check DocumentRepository.searchByKeyword and the tsv built on insert"
 
 echo "e2e: all steps passed against $BASE_URL"

@@ -204,7 +204,7 @@
         "docker compose up --build -d",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: the keyword leg (websearch_to_tsquery('english', q), ts_rank_cd, top 50) in the document search repository and service",

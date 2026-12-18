@@ -4,6 +4,31 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-18: Keyword document search details (F7)
+
+- Decision:
+  - The snippet is `ts_headline` with `StartSel=""` and `StopSel=""`: a
+    plain excerpt around the matched words, without markup.
+  - `ts_headline` runs only on the rows that are returned: the inner query
+    ranks and limits, and the outer one builds the headlines.
+  - In F7 the SQL limit is the document cap (20). F8 adds the candidate
+    pool (`app.search.keyword-candidates`, 50) and fuses it with the
+    semantic leg before the cap.
+  - `DocumentMatch` (in `<root>.document`) carries `matched_by`, because
+    the document domain knows which legs found a document. `DocumentHit`
+    unwraps it with `@JsonUnwrapped`, as `ClientHit` does with `Client`.
+  - `e2e.sh` puts an invoice number unique to the run into the bill it
+    adds, then searches for it.
+- Reason: the default `<b>` markup splits a token such as
+  `INV-2024-0117` into three tagged pieces, and HTML in a JSON API is the
+  client's business. Building a headline is the costly step of full-text
+  search, so it runs at most 20 times.
+- Rejected alternative, and why: default `<b>` markup (see above); custom
+  markers such as `**` (the same splitting); fetching the candidate pool
+  in F7 (a config value that nothing reads until F8).
+- Constraint this creates: a client that wants highlighting has to find
+  the query words in the snippet itself.
+
 ## 2026-12-18: Client search details (F6)
 
 - Decision:
