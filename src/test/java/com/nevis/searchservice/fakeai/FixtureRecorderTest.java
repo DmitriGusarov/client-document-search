@@ -10,6 +10,7 @@ import com.nevis.searchservice.ai.EmbeddingGateway;
 import com.nevis.searchservice.ai.EnrichmentGateway;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -37,6 +38,38 @@ class FixtureRecorderTest {
     assertThatCode(() -> runPipeline(corpus, replay)).doesNotThrowAnyException();
     assertThat(new RecordedEmbeddingModel(replay).embed("NevisWealth"))
         .isEqualTo(FakeOpenAi.vectorFor("NevisWealth"));
+  }
+
+  @Test
+  void keepsWhatIsRecordedAndAsksTheModelsOnlyForMissingTexts(@TempDir Path dir)
+      throws IOException {
+    var corpus = Corpus.read(CORPUS);
+    var committed = Recordings.read(RECORDINGS);
+    var withNewQuery =
+        new Corpus(
+            corpus.clients(),
+            Stream.concat(
+                    corpus.queries().stream().filter(committed.embeddings()::containsKey),
+                    Stream.of("a query never recorded"))
+                .toList());
+    var models = FakeOpenAi.deterministic();
+
+    var recordings =
+        FixtureRecorder.record(
+            withNewQuery,
+            new RecordedEmbeddingModel(models),
+            new RecordedChatModel(models),
+            CHUNKING,
+            committed);
+
+    assertThat(models.calls()).isEqualTo(1);
+    assertThat(recordings.chat()).isEqualTo(committed.chat());
+    assertThat(recordings.embeddings()).hasSize(committed.embeddings().size() + 1);
+    committed
+        .embeddings()
+        .forEach((text, vector) -> assertThat(recordings.embeddings().get(text)).isEqualTo(vector));
+    assertThat(recordings.embeddings().get("a query never recorded"))
+        .isEqualTo(FakeOpenAi.vectorFor("a query never recorded"));
   }
 
   @Test

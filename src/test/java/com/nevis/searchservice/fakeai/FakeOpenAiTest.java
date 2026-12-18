@@ -43,7 +43,7 @@ class FakeOpenAiTest {
   @Test
   void failsOnAnUnrecordedEmbeddingNamingTheText() {
     assertThatThrownBy(() -> new RecordedEmbeddingModel(fake).embed("passport scan"))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(AssertionError.class)
         .hasMessageContaining("\"passport scan\"")
         .hasMessageContaining("recordFixtures");
   }
@@ -51,8 +51,24 @@ class FakeOpenAiTest {
   @Test
   void failsOnAnUnrecordedPromptNamingItsText() {
     assertThatThrownBy(() -> new RecordedChatModel(fake).call(new Prompt("Something else.")))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(AssertionError.class)
         .hasMessageContaining("Something else.");
+  }
+
+  @Test
+  void anUnrecordedTextFailsTheTestInsteadOfPassingThroughTheGatewaysAsAnOutage() {
+    // The gateways turn a RuntimeException into AiUnavailableException, which search answers with
+    // keyword-only results and document creation with "no enrichment": a stale recording would
+    // then pass silently.
+    assertThatThrownBy(
+            () ->
+                new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test").embed("unrecorded"))
+        .isInstanceOf(AssertionError.class);
+    assertThatThrownBy(
+            () ->
+                new EnrichmentGateway(new RecordedChatModel(fake), "test")
+                    .enrich("Unrecorded", "Text."))
+        .isInstanceOf(AssertionError.class);
   }
 
   @Test

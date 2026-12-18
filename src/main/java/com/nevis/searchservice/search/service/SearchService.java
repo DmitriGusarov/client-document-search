@@ -5,7 +5,7 @@ import com.nevis.searchservice.document.service.DocumentSearchService;
 import com.nevis.searchservice.search.ClientHit;
 import com.nevis.searchservice.search.DocumentHit;
 import com.nevis.searchservice.search.SearchHit;
-import java.util.List;
+import com.nevis.searchservice.search.SearchResult;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
@@ -22,11 +22,13 @@ public class SearchService {
     this.documentSearchService = documentSearchService;
   }
 
-  public List<SearchHit> search(String q) {
+  public SearchResult search(String q) {
     Stream<SearchHit> clients =
         clientSearchService.search(q).stream()
             .map(match -> new ClientHit(match.client(), match.matchedFields()));
-    Stream<SearchHit> documents = documentSearchService.search(q).stream().map(DocumentHit::new);
-    return Stream.concat(clients, documents).toList();
+    var documents = documentSearchService.search(q);
+    return new SearchResult(
+        Stream.concat(clients, documents.matches().stream().map(DocumentHit::new)).toList(),
+        documents.keywordOnly());
   }
 }

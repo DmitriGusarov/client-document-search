@@ -239,8 +239,17 @@ class SearchDocumentsTest {
     return Stream.concat(higher.stream().sorted(), lower.stream().sorted()).toList();
   }
 
+  /**
+   * These are keyword tests, and their queries have no recording. In deterministic mode the query's
+   * hash-based vector scores about 0 against every chunk, far under the threshold, so the semantic
+   * leg adds nothing and the results are the keyword leg's.
+   */
   private MvcTestResult search(String q) {
-    return mvc.get().uri("/search").queryParam("q", q).exchange();
+    openAi.useDeterministic();
+    var result = mvc.get().uri("/search").queryParam("q", q).exchange();
+    // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
+    assertThat(result).doesNotContainHeader("X-Search-Mode");
+    return result;
   }
 
   private static List<String> documentIds(MvcTestResult result) {

@@ -4,6 +4,58 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-18: Semantic search and fusion details (F8)
+
+- Decision:
+  - The similarity threshold is 0.25, calibrated on the recordings. Best
+    chunk per document (cosine similarity, text-embedding-3-small):
+
+    | Query | Relevant documents | Others, highest first |
+    | --- | --- | --- |
+    | address proof | bill 0.279, bank statement 0.265 | passport 0.245, contract 0.178 |
+    | identity document | passport 0.378 | bank statement 0.259, bill 0.195 |
+    | salary and notice period | contract 0.456 | bank statement 0.289 |
+    | portfolio performance | investment review 0.464 | bank statement 0.245 |
+    | chocolate cake recipe | none | contract 0.117 |
+    | ski holiday weather forecast | none | bank statement 0.221 |
+
+    The unrelated queries reach at most 0.221, and the weakest relevant
+    match the brief asks for (the bill for "address proof") is 0.279, so
+    the threshold must fall in (0.221, 0.279]. 0.25 sits in the middle:
+    it keeps the bill and the bank statement (a common proof of address)
+    and drops the passport. It still lets the bank statement through for
+    "identity document" (0.259) and "salary and notice period" (0.289,
+    the statement does list a salary deposit). RRF ranks those below the
+    real match.
+  - A missing recording throws `AssertionError` in the fakes. The gateways
+    turn any RuntimeException into an outage, which search answers with
+    keyword-only results and document creation with "no enrichment", so a
+    stale recording would have passed silently.
+  - `./gradlew recordFixtures -PmissingOnly` keeps every recorded answer
+    and records only texts that have none. Adding the two unrelated queries
+    used it: a full run re-enriches every document, and new answers would
+    have changed the F5-F7 expectations.
+  - Search tests whose queries have no recording (client search, the F7
+    keyword tests) use deterministic mode for the search request. Its
+    hash-based query vector scores about 0 ± 0.03 against any recorded
+    chunk, far below the threshold, so the semantic leg adds nothing.
+  - No `X-Search-Mode` header in hybrid mode; only `keyword-only` is ever
+    sent. A missing key falls back without a log line (startup already
+    warns); any other embedding failure logs a warning.
+  - The query is embedded before the repository's read-only transaction
+    opens, so no transaction waits on OpenAI. Fusion, the semantic ranking
+    and the snippet choice are one pure class, `HybridRanking`. Headlines
+    are built in one query for the fused top 20 only.
+- Reason: the scores above; the rest keeps stale fixtures loud and the
+  database free of slow transactions.
+- Rejected alternative, and why: the planned 0.30 (drops the bill, so the
+  brief's example would rest on the keyword leg alone); 0.22 (keeps the
+  passport for "address proof"); a full re-record for two queries (see
+  above).
+- Constraint this creates: the margin is about 0.03 on each side and rests
+  on six queries. Re-recording, a model change or new documents need the
+  table above re-run (the scores come from `openai-recordings.json`).
+
 ## 2026-12-18: Keyword document search details (F7)
 
 - Decision:

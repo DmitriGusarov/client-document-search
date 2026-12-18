@@ -10,6 +10,8 @@ import com.nevis.searchservice.ai.EnrichmentGateway;
 import com.nevis.searchservice.common.OpenAiKeys;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.ai.chat.model.ChatModel;
@@ -17,6 +19,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
@@ -51,6 +54,10 @@ public final class FixtureRecorder {
       System.exit(1);
     }
     var corpus = Corpus.read(Path.of(args[0]));
+    // --missing-only keeps every recorded answer and asks OpenAI only for texts it lacks, so adding
+    // a query does not re-run enrichment, whose answers differ from run to run.
+    boolean missingOnly = List.of(args).contains("--missing-only");
+    var keep = missingOnly ? Recordings.read(Path.of(args[1])) : Recordings.empty();
     try (var context = openAiContext(key)) {
       var chunking =
           Binder.get(context.getEnvironment())
@@ -60,7 +67,8 @@ public final class FixtureRecorder {
               corpus,
               context.getBean(EmbeddingModel.class),
               context.getBean(ChatModel.class),
-              chunking);
+              chunking,
+              keep);
       recordings.write(Path.of(args[1]));
       System.out.printf(
           "Recorded %d embeddings and %d chat answers into %s%n",
@@ -94,10 +102,32 @@ public final class FixtureRecorder {
       EmbeddingModel embeddingModel,
       ChatModel chatModel,
       ChunkingProperties chunking) {
+    return record(corpus, embeddingModel, chatModel, chunking, Recordings.empty());
+  }
+
+  /**
+   * As {@link #record(Corpus, EmbeddingModel, ChatModel, ChunkingProperties)}, but answers every
+   * text {@code keep} has from it and asks the models only for the rest. The result still holds
+   * exactly the texts the pipeline sends, so recordings no text uses any more are dropped.
+   */
+  public static Recordings record(
+      Corpus corpus,
+      EmbeddingModel embeddingModel,
+      ChatModel chatModel,
+      ChunkingProperties chunking,
+      Recordings keep) {
     Map<String, float[]> embeddings = new TreeMap<>();
     Map<String, String> chat = new TreeMap<>();
-    var embeddingGateway = new EmbeddingGateway(recording(embeddingModel, embeddings), "recording");
-    var enrichmentGateway = new EnrichmentGateway(recording(chatModel, chat), "recording");
+    var replay = new FakeOpenAi(keep);
+    var embeddingGateway =
+        new EmbeddingGateway(
+            recording(
+                keptFirst(keep, new RecordedEmbeddingModel(replay), embeddingModel), embeddings),
+            "recording");
+    var enrichmentGateway =
+        new EnrichmentGateway(
+            recording(keptFirst(keep, new RecordedChatModel(replay), chatModel), chat),
+            "recording");
     var chunker = new Chunker(chunking);
     for (var document : corpus.documents()) {
       Enrichment enrichment = null;
@@ -112,6 +142,51 @@ public final class FixtureRecorder {
     }
     corpus.queries().forEach(embeddingGateway::embed);
     return new Recordings(embeddings, chat);
+  }
+
+  private static ChatModel keptFirst(Recordings keep, ChatModel kept, ChatModel real) {
+    return new ChatModel() {
+      @Override
+      public ChatOptions getOptions() {
+        return real.getOptions();
+      }
+
+      @Override
+      public ChatResponse call(Prompt prompt) {
+        return keep.chat().containsKey(Recordings.chatKey(prompt))
+            ? kept.call(prompt)
+            : real.call(prompt);
+      }
+    };
+  }
+
+  private static EmbeddingModel keptFirst(
+      Recordings keep, EmbeddingModel kept, EmbeddingModel real) {
+    return new EmbeddingModel() {
+      @Override
+      public EmbeddingResponse call(EmbeddingRequest request) {
+        List<String> texts = request.getInstructions();
+        List<String> missing =
+            texts.stream().filter(text -> !keep.embeddings().containsKey(text)).toList();
+        var fetched = missing.isEmpty() ? List.<float[]>of() : real.embed(missing);
+        List<Embedding> results = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+          int at = missing.indexOf(texts.get(i));
+          results.add(new Embedding(at < 0 ? kept.embed(texts.get(i)) : fetched.get(at), i));
+        }
+        return new EmbeddingResponse(results);
+      }
+
+      @Override
+      public float[] embed(Document document) {
+        throw new UnsupportedOperationException("the gateways embed text only");
+      }
+
+      @Override
+      public int dimensions() {
+        return EmbeddingGateway.DIMENSIONS;
+      }
+    };
   }
 
   private static ChatModel recording(ChatModel delegate, Map<String, String> into) {

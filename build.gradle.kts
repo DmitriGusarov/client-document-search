@@ -202,6 +202,10 @@ tasks.register<JavaExec>("recordFixtures") {
 		"src/test/resources/fixtures/corpus.json",
 		"src/test/resources/fixtures/openai-recordings.json",
 	)
+	// -PmissingOnly: keep every recorded answer, record only texts that have none (a new query).
+	if (providers.gradleProperty("missingOnly").isPresent) {
+		args("--missing-only")
+	}
 }
 
 tasks.check {

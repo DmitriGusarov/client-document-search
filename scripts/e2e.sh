@@ -13,7 +13,8 @@ if [ -n "$ACCESS_KEY" ]; then
 fi
 
 BODY_FILE="$(mktemp)"
-trap 'rm -f "$BODY_FILE"' EXIT
+HEADER_FILE="$(mktemp)"
+trap 'rm -f "$BODY_FILE" "$HEADER_FILE"' EXIT
 
 fail() {
   echo "ERROR: $1" >&2
@@ -97,6 +98,24 @@ expect "search documents for the invoice number" 200 "$status"
 grep -q "\"type\":\"document\",\"id\":\"$DOCUMENT_ID\"" "$BODY_FILE" || fail \
   "search documents for the invoice number: the bill added above is not in the results" \
   "the keyword leg searches the document's tsv with websearch_to_tsquery" \
-  "check DocumentRepository.searchByKeyword and the tsv built on insert"
+  "check DocumentRepository.keywordRanking and the tsv built on insert"
+
+# The brief's document example: "address proof" finds a utility bill by meaning.
+# Every run adds the same bill, so on a long-lived database earlier runs' bills
+# can fill the cap of 20 and tie with this one: the step checks that the first
+# document is an electricity bill found by the semantic leg, not this run's id.
+status=$(curl -sS -D "$HEADER_FILE" -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" "$BASE_URL/search?q=address%20proof")
+expect "search documents for address proof" 200 "$status"
+grep -qi '^x-search-mode:' "$HEADER_FILE" && fail \
+  "search documents for address proof: the response says keyword-only" \
+  "the query could not be embedded, so only the keyword leg ran" \
+  "check that OPENAI_API_KEY is set in .env and the app log for the embedding error"
+FIRST_DOCUMENT=$(grep -o '"type":"document"[^}]*' "$BODY_FILE" | head -1)
+case "$FIRST_DOCUMENT" in
+  *'"title":"Electricity bill March"'*'"matched_by":["semantic"'*) ;;
+  *) fail "search documents for address proof: the first document is not a bill found by meaning" \
+    "the semantic leg should rank the bill first; got: ${FIRST_DOCUMENT:0:200}" \
+    "check app.search.similarity-threshold against the scores in DECISIONS.md (F8)" ;;
+esac
 
 echo "e2e: all steps passed against $BASE_URL"

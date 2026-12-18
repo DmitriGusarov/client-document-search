@@ -235,7 +235,7 @@
         "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: the semantic leg: set_config with a text value, 50 candidates, the threshold, the best chunk of either kind per document",

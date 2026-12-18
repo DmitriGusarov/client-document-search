@@ -1,0 +1,220 @@
+package com.nevis.searchservice.search;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import com.jayway.jsonpath.JsonPath;
+import com.nevis.searchservice.TestDatabase;
+import com.nevis.searchservice.TestcontainersConfiguration;
+import com.nevis.searchservice.document.NewChunk;
+import com.nevis.searchservice.document.NewDocument;
+import com.nevis.searchservice.document.repository.DocumentRepository;
+import com.nevis.searchservice.document.service.DocumentSearchProperties;
+import com.nevis.searchservice.fakeai.Corpus;
+import com.nevis.searchservice.fakeai.FakeOpenAi;
+import com.pgvector.PGvector;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Hybrid document search over the recorded corpus: both legs, fusion, snippets, the fallback. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
+class SearchHybridTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final String FALLBACK_LOG =
+      "Query embedding failed; searching by keyword only: Embedding failed:";
+
+  @Autowired private MockMvcTester mvc;
+  @Autowired private JdbcClient jdbc;
+  @Autowired private FakeOpenAi openAi;
+  @Autowired private DocumentSearchProperties properties;
+  @Autowired private DocumentRepository documents;
+
+  private final Map<String, String> ids = new HashMap<>();
+
+  @BeforeEach
+  void emptyTheDatabase() {
+    TestDatabase.empty(jdbc);
+  }
+
+  /** The recorded corpus, for the tests that search it. */
+  private void addTheCorpus() throws IOException {
+    for (var client : Corpus.read(Path.of("src/test/resources/fixtures/corpus.json")).clients()) {
+      UUID clientId =
+          jdbc.sql(
+                  "INSERT INTO clients (first_name, last_name, email, description)"
+                      + " VALUES (?, ?, ?, ?) RETURNING id")
+              .params(client.firstName(), client.lastName(), client.email(), client.description())
+              .query(UUID.class)
+              .single();
+      for (var document : client.documents()) {
+        var result =
+            mvc.post()
+                .uri("/clients/" + clientId + "/documents")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    JSON.writeValueAsString(
+                        Map.of("title", document.title(), "content", document.content())))
+                .exchange();
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        ids.put(document.title(), JsonPath.read(content(result), "$.id"));
+      }
+    }
+  }
+
+  @Test
+  void findsTheUtilityBillFirstForAddressProofWithASnippetFromItsText() throws IOException {
+    addTheCorpus();
+    var result = search("address proof");
+
+    assertThat(result).hasStatus(HttpStatus.OK).doesNotContainHeader("X-Search-Mode");
+    List<Map<String, Object>> hits = documentHits(result);
+    // The bank statement is found by meaning alone; the passport, contract and review are under
+    // the similarity threshold (scores in DECISIONS.md, F8).
+    assertThat(hits)
+        .extracting(hit -> hit.get("id"), hit -> hit.get("matched_by"))
+        .containsExactly(
+            tuple(ids.get("Electricity bill March"), List.of("semantic", "keyword")),
+            tuple(ids.get("Bank statement April"), List.of("semantic")));
+    // Each document's content chunk, not the profile chunk with its tags, and not a headline,
+    // which would cut the text short.
+    assertThat(hits.get(0).get("snippet")).isEqualTo(contentChunk("Electricity bill March"));
+    assertThat(hits.get(1).get("snippet")).isEqualTo(contentChunk("Bank statement April"));
+  }
+
+  @ParameterizedTest(name = "q = {0}")
+  @ValueSource(strings = {"chocolate cake recipe", "ski holiday weather forecast"})
+  void returnsNoDocumentsForAnUnrelatedQuery(String q) throws IOException {
+    addTheCorpus();
+    var result = search(q);
+
+    assertThat(result).hasStatus(HttpStatus.OK).doesNotContainHeader("X-Search-Mode");
+    assertThat(documentHits(result)).isEmpty();
+  }
+
+  @Test
+  void fallsBackToKeywordResultsWithAHeaderAndAWarningWhenTheQueryCannotBeEmbedded(
+      CapturedOutput output) throws IOException {
+    addTheCorpus();
+    openAi.failNextEmbeddingCall();
+
+    var result = search("address proof");
+
+    assertThat(result).hasStatus(HttpStatus.OK).hasHeader("X-Search-Mode", "keyword-only");
+    List<Map<String, Object>> hits = documentHits(result);
+    // "address" and "proof" are both only in the bill's "proof of address" tag.
+    assertThat(hits)
+        .singleElement()
+        .satisfies(
+            hit -> {
+              assertThat(hit).containsEntry("id", ids.get("Electricity bill March"));
+              assertThat(hit).containsEntry("matched_by", List.of("keyword"));
+            });
+    assertThat(output.getOut())
+        .contains(
+            FALLBACK_LOG + " FakeOpenAi failure switch: this embedding call fails on purpose.");
+  }
+
+  @Test
+  void fusesKeywordCandidatesBeyondTheDocumentLimit() {
+    // A limit test, so deterministic vectors: 25 documents with the same text rank equally by
+    // keyword, so by id. Only the one with the largest id, 25th by keyword, has the query's own
+    // vector. With 50 keyword candidates it is in both legs and leads; with only 20 it would be a
+    // semantic-only hit, tied with the keyword leader and behind it by id.
+    openAi.useDeterministic();
+    var clientId = TestDatabase.insertClient(jdbc);
+    List<UUID> added = new ArrayList<>();
+    for (int i = 0; i < 25; i++) {
+      added.add(insertDocument(clientId, FakeOpenAi.vectorFor("other " + i)));
+    }
+    UUID last = added.stream().max(Comparator.comparing(UUID::toString)).orElseThrow();
+    jdbc.sql("UPDATE document_chunks SET embedding = ?::vector WHERE document_id = ?")
+        .params(new PGvector(FakeOpenAi.vectorFor("zeppelin")).toString(), last)
+        .update();
+
+    List<Map<String, Object>> hits = documentHits(search("zeppelin"));
+
+    assertThat(hits.get(0))
+        .containsEntry("id", last.toString())
+        .containsEntry("matched_by", List.of("semantic", "keyword"));
+  }
+
+  @Test
+  void bindsTheSearchDefaults() {
+    assertThat(properties).isEqualTo(new DocumentSearchProperties(20, 50, 50, 100, 60, 0.25));
+  }
+
+  @Test
+  void declaresTheSearchModeHeaderInTheApiDocs() {
+    var json = assertThat(mvc.get().uri("/v3/api-docs")).bodyJson();
+
+    json.extractingPath(
+            "$.paths['/search'].get.responses['200'].headers['X-Search-Mode'].description")
+        .asString()
+        .contains("keyword-only");
+    // Declaring the response must not drop the list schema springdoc infers from the method.
+    json.extractingPath("$.paths['/search'].get.responses['200'].content['*/*'].schema.type")
+        .isEqualTo("array");
+  }
+
+  private UUID insertDocument(UUID clientId, float[] vector) {
+    return documents
+        .insert(
+            new NewDocument(clientId, "Plain note", "A zeppelin.", null, null, List.of()),
+            List.of(new NewChunk("content", 0, "A zeppelin.", vector)))
+        .id();
+  }
+
+  private String contentChunk(String title) {
+    return jdbc.sql(
+            "SELECT content FROM document_chunks"
+                + " WHERE document_id = ? AND kind = 'content' AND chunk_index = 0")
+        .param(UUID.fromString(ids.get(title)))
+        .query(String.class)
+        .single();
+  }
+
+  private MvcTestResult search(String q) {
+    return mvc.get().uri("/search").queryParam("q", q).exchange();
+  }
+
+  private static List<Map<String, Object>> documentHits(MvcTestResult result) {
+    assertThat(result).hasStatus(HttpStatus.OK);
+    return JsonPath.read(content(result), "$[?(@.type == 'document')]");
+  }
+
+  private static String content(MvcTestResult result) {
+    try {
+      return result.getResponse().getContentAsString();
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}

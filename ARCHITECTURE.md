@@ -279,7 +279,7 @@ real pipeline and startup makes no OpenAI calls. It shares its data with
 | `app.search.keyword-candidates` | `50` | documents fetched by the keyword leg |
 | `app.search.ef-search` | `100` | `hnsw.ef_search` inside the search transaction |
 | `app.search.rrf-k` | `60` | Reciprocal Rank Fusion constant |
-| `app.search.similarity-threshold` | `0.30` | minimum cosine similarity for a semantic hit; recalibrated on the recorded fixtures |
+| `app.search.similarity-threshold` | `0.25` | minimum cosine similarity for a semantic hit; calibrated on the recorded fixtures (DECISIONS.md, F8) |
 | `app.security.access-key` | empty | when set, every request except health, Swagger UI and API docs needs `X-API-Key`, otherwise 401; the `demo` profile refuses to start without it |
 | `spring.ai.openai.api-key` | `${OPENAI_API_KEY:not-set}` | from `.env`, never committed; compose supplies `not-set` when the key is missing or empty; a blank or `not-set` key makes the gateways fail fast; tests set it to `test` |
 

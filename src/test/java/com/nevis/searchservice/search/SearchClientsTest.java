@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import com.nevis.searchservice.TestDatabase;
 import com.nevis.searchservice.TestcontainersConfiguration;
+import com.nevis.searchservice.fakeai.FakeOpenAi;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @AutoConfigureMockMvc
 class SearchClientsTest {
 
+  @Autowired private FakeOpenAi openAi;
   @Autowired private MockMvcTester mvc;
   @Autowired private JdbcClient jdbc;
 
@@ -216,8 +218,16 @@ class SearchClientsTest {
         .single();
   }
 
+  /**
+   * Every search also embeds q, and these queries have no recording. With no documents stored the
+   * semantic leg finds nothing whatever the vector, so the deterministic one serves.
+   */
   private MvcTestResult search(String q) {
-    return mvc.get().uri("/search").queryParam("q", q).exchange();
+    openAi.useDeterministic();
+    var result = mvc.get().uri("/search").queryParam("q", q).exchange();
+    // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
+    assertThat(result).doesNotContainHeader("X-Search-Mode");
+    return result;
   }
 
   private static List<String> ids(MvcTestResult result) {

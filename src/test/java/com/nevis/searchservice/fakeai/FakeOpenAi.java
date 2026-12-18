@@ -21,7 +21,8 @@ public final class FakeOpenAi {
 
   private static final String RECORD_HINT =
       " Add it to src/test/resources/fixtures/corpus.json and ask the human to run"
-          + " ./gradlew recordFixtures.";
+          + " ./gradlew recordFixtures -PmissingOnly (a full run only after changing a document,"
+          + " the chunking, the enrichment prompt or a model).";
 
   private final Recordings recordings;
   private boolean deterministic;
@@ -82,8 +83,7 @@ public final class FakeOpenAi {
     }
     String answer = recordings.chat().get(promptKey);
     if (answer == null) {
-      throw new IllegalStateException(
-          "No recorded chat answer for the prompt: \"" + promptKey + "\"." + RECORD_HINT);
+      throw missing("No recorded chat answer for the prompt: \"" + promptKey + "\".");
     }
     return answer;
   }
@@ -94,9 +94,17 @@ public final class FakeOpenAi {
     }
     float[] vector = recordings.embeddings().get(text);
     if (vector == null) {
-      throw new IllegalStateException("No recorded embedding for \"" + text + "\"." + RECORD_HINT);
+      throw missing("No recorded embedding for \"" + text + "\".");
     }
     return vector;
+  }
+
+  /**
+   * An Error, not a RuntimeException: the gateways turn a RuntimeException into an OpenAI outage,
+   * which search and document creation absorb, so a stale recording would pass silently.
+   */
+  private static AssertionError missing(String what) {
+    return new AssertionError(what + RECORD_HINT);
   }
 
   private void countCall() {

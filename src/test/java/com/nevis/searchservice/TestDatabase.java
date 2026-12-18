@@ -8,11 +8,13 @@ public final class TestDatabase {
 
   private TestDatabase() {}
 
-  /** Deletes every row, children first, so each test starts from an empty database. */
+  /**
+   * Removes every row, so each test starts from an empty database. TRUNCATE rather than DELETE: a
+   * DELETE leaves dead entries in the HNSW index, which an index scan still visits within its
+   * ef_search budget, so nearest-chunk results would depend on earlier tests.
+   */
   public static void empty(JdbcClient jdbc) {
-    jdbc.sql("DELETE FROM document_chunks").update();
-    jdbc.sql("DELETE FROM documents").update();
-    jdbc.sql("DELETE FROM clients").update();
+    jdbc.sql("TRUNCATE document_chunks, documents, clients").update();
   }
 
   public static long count(JdbcClient jdbc, String table) {

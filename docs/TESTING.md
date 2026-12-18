@@ -36,14 +36,20 @@ rows. Each feature that changes the API extends `e2e.sh`.
   canned enrichment. Use it only for tests about validation, limits and
   failure paths, and for keyword-search tests that need text the corpus
   lacks (the keyword leg reads only the stored text and the canned
-  enrichment, never a vector). Semantic and hybrid ranking tests always use
-  recordings.
+  enrichment, never a vector). Search tests that do not test the semantic
+  leg (client search, keyword search) also use it for the search request:
+  every search embeds q, and a hash-based query vector scores about 0
+  against any recorded chunk, so the semantic leg adds nothing. Semantic
+  and hybrid ranking tests always use recordings.
 - Tests set `spring.ai.openai.api-key=test`, so the gateways reach the fakes.
 - The corpus is `src/test/resources/fixtures/corpus.json`, shared with
   `scripts/seed.sh` and `scripts/e2e.sh`.
 - Only the human runs `./gradlew recordFixtures`: it needs a real key and
   costs money. Re-record after any change to chunking, the enrichment prompt,
-  a model, or the corpus.
+  a model, or a corpus document. After adding only a query, run
+  `./gradlew recordFixtures -PmissingOnly`: it keeps every recorded answer and
+  records only the texts that have none, because a full run re-enriches every
+  document and the model's answers differ from run to run.
 
 ## Good tests
 

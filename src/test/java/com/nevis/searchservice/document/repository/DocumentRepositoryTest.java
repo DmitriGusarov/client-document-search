@@ -2,13 +2,18 @@ package com.nevis.searchservice.document.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.nevis.searchservice.TestDatabase;
 import com.nevis.searchservice.TestcontainersConfiguration;
+import com.nevis.searchservice.document.NearestChunk;
 import com.nevis.searchservice.document.NewChunk;
 import com.nevis.searchservice.document.NewDocument;
+import com.nevis.searchservice.document.service.DocumentSearchService;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
+import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +21,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 // The same annotations as the endpoint tests, so this reuses their cached context and container.
 @Import(TestcontainersConfiguration.class)
@@ -24,7 +31,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class DocumentRepositoryTest {
 
   @Autowired private DocumentRepository repository;
+  @Autowired private DocumentSearchService searchService;
+  @Autowired private FakeOpenAi openAi;
   @Autowired private JdbcClient jdbc;
+  @Autowired private PlatformTransactionManager transactionManager;
 
   @Test
   void leavesNoDocumentRowWhenItsChunksCannotBeWritten() {
@@ -40,5 +50,79 @@ class DocumentRepositoryTest {
     assertThatThrownBy(() -> repository.insert(document, clashing))
         .isInstanceOf(DataIntegrityViolationException.class);
     assertThat(TestDatabase.count(jdbc, "documents")).isZero();
+  }
+
+  @Test
+  void returnsTheNearestChunksUpToTheCandidateCountNearestFirst() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    for (int i = 0; i < 51; i++) {
+      insertDocument(clientId, "Text " + i, FakeOpenAi.vectorFor("Text " + i));
+    }
+
+    // Through the HNSW index, as in production with many chunks: for 51 rows the planner would
+    // otherwise pick a sequential scan, which no index problem could affect.
+    var nearest =
+        new TransactionTemplate(transactionManager)
+            .execute(
+                status -> {
+                  jdbc.sql("SET LOCAL enable_seqscan = off").update();
+                  return repository.nearestChunks(FakeOpenAi.vectorFor("Text 7"), 50, 100);
+                });
+
+    assertThat(nearest).hasSize(50);
+    assertThat(nearest.get(0).content()).isEqualTo("Text 7");
+    assertThat(nearest.get(0).similarity()).isCloseTo(1.0, within(1e-6));
+    assertThat(nearest)
+        .extracting(NearestChunk::similarity)
+        .isSortedAccordingTo(Comparator.reverseOrder());
+  }
+
+  @Test
+  void returnsTheKeywordMatchesUpToTheCandidateCount() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    for (int i = 0; i < 51; i++) {
+      insertDocument(clientId, "A zeppelin " + i, FakeOpenAi.vectorFor("Text " + i));
+    }
+
+    assertThat(repository.keywordRanking("zeppelin", 50)).hasSize(50);
+  }
+
+  @Test
+  void setsEfSearchForTheSearchTransactionOnly() {
+    TestDatabase.empty(jdbc);
+    openAi.useDeterministic();
+    var transactions = new TransactionTemplate(transactionManager);
+
+    // The service's read-only repository transaction joins this one, so the setting is visible.
+    int pid =
+        transactions.execute(
+            status -> {
+              searchService.search("anything");
+              assertThat(show()).isEqualTo("100");
+              return backendPid();
+            });
+
+    // The same connection afterwards: a session-level setting would still be 100.
+    String after = null;
+    for (int attempt = 0; attempt < 20 && after == null; attempt++) {
+      after = transactions.execute(status -> backendPid() == pid ? show() : null);
+    }
+    assertThat(after).isEqualTo("40");
+  }
+
+  private void insertDocument(UUID clientId, String content, float[] vector) {
+    repository.insert(
+        new NewDocument(clientId, "Title", content, null, null, List.of()),
+        List.of(new NewChunk("content", 0, content, vector)));
+  }
+
+  private String show() {
+    return jdbc.sql("SHOW hnsw.ef_search").query(String.class).single();
+  }
+
+  private int backendPid() {
+    return jdbc.sql("SELECT pg_backend_pid()").query(Integer.class).single();
   }
 }
