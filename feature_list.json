@@ -130,8 +130,19 @@
         "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-18 ./gradlew check: exit 0, 143 tests, 0 failed (commit ba60d73)",
+        "2026-12-18 ./init.sh on a fresh clone of cca3ee2: exit 0, 143 tests",
+        "2026-12-18 docker compose up -d with the human's OpenAI key in .env: app and db healthy, no missing-key warning",
+        "2026-12-18 ./scripts/e2e.sh http://localhost:8080: all 6 steps passed, including add a document (201 with a summary from gpt-6-luna), unknown client 404, blank title 400",
+        "2026-12-18 live document: type 'electricity bill', tags include 'proof of address', chunks content:0 and profile:0; no enrichment or embedding failure in the log",
+        "2026-12-18 without a key: e2e got 503 'OPENAI_API_KEY is not set' at the document step, as specified",
+        "2026-12-18 pg_indexes: documents_tsv_idx GIN, document_chunks_embedding_idx HNSW vector_cosine_ops, documents_client_id_idx",
+        "2026-12-18 mutation check: 29 mutations, all caught (5 of them in parallel scratchpad copies)",
+        "2026-12-18 qa-pilot audit (docs/qa/audit-report-F5.md): 2 Important and 7 Worth-fixing findings fixed, 2 dropped",
+        "2026-12-18 JaCoCo: document, client, common and ai packages at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: Flyway V2: the vector extension, documents, document_chunks, indexes",
         "Scope: the creation pipeline in the order from ARCHITECTURE.md",
