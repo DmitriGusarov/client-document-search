@@ -235,8 +235,18 @@
         "docker compose up --build -d (with a real OPENAI_API_KEY in .env, set by the human)",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-18 ./gradlew check: exit 0, 206 tests, 0 failed (commit eced86d)",
+        "2026-12-18 ./init.sh on a fresh clone of eced86d: exit 0",
+        "2026-12-18 ./gradlew recordFixtures -PmissingOnly (run by the human): 19 embeddings, 5 chat answers; the 17 earlier embeddings and the chat answers unchanged, 2 unrelated queries added",
+        "2026-12-18 threshold calibrated on the recordings: unrelated queries at most 0.221, the bill for \"address proof\" 0.279; 0.25 chosen (table in DECISIONS.md F8)",
+        "2026-12-18 docker compose up --build -d: app and db healthy",
+        "2026-12-18 ./scripts/e2e.sh http://localhost:8080 with a real key: all 9 steps passed, including address proof (first document an electricity bill, matched_by [semantic, keyword], no X-Search-Mode)",
+        "2026-12-18 mutation check: 25 mutations caught after the audit fixes (fusion, ranks from 1, threshold edge, best chunk, snippet rules, tie order, limits, keyword candidates, ef_search set and transaction-local, similarity formula, nearest order, header, warning, no-key path), run in parallel scratchpad copies",
+        "2026-12-18 qa-pilot plan review and audit (docs/qa/audit-report-F8.md): 5 Important and 6 Worth-fixing findings fixed, 1 dropped",
+        "2026-12-18 JaCoCo: document and search packages at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: the semantic leg: set_config with a text value, 50 candidates, the threshold, the best chunk of either kind per document",
         "Scope: RRF as a pure function (k from config, ties by id) and matched_by",
