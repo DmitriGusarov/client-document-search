@@ -123,5 +123,5 @@ These need the human, not the agent:
 - Verification run and result: `./gradlew check` passes with 121 tests;
   29 mutations caught (one equivalent); JaCoCo 100% for `ai`.
 - Risk or unresolved issue: the first real OpenAI calls happen in the
-  human's recording run; gpt-5-mini's structured output is untested live.
+  human's recording run; gpt-6-luna's structured output is untested live.
 - Next best step: the human runs `./gradlew recordFixtures`.

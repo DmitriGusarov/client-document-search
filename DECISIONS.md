@@ -8,8 +8,13 @@ instead of rewriting it.
 
 - Decision:
   - Models are pinned in `application.properties`: `text-embedding-3-small`
-    and `gpt-5-mini` (Spring AI 2.1's default chat model, pinned so a
-    library upgrade cannot change it under the recordings).
+    and `gpt-6-luna` (pinned so a library upgrade cannot change it under
+    the recordings). Changed with the human's approval on 2026-12-18 from
+    `gpt-5-mini`, Spring AI 2.1's default, which OpenAI shut down on
+    2026-12-11 (the first recording run got a 404). `gpt-6-luna` is the
+    cheapest current model with structured outputs; OpenAI's listed
+    replacement, `gpt-6.1-terra`, costs ten times as much. No temperature
+    is sent: gpt-6 models refuse it unless reasoning effort is `none`.
   - `Chunker` sets `minChunkLengthToEmbed` to 1 and `keepSeparator` to
     true. The profile chunk is `Summary: ...`, `Type: ...`, `Tags: a, b`
     on three lines, has index 0 of kind `profile`, and its embedded text

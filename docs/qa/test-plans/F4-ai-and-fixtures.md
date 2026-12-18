@@ -48,7 +48,7 @@ exception. Tests replay recorded OpenAI outputs.
 | G4 | 2 tags fail, 3 and 8 pass, 9 fail; blank summary, blank type, a blank tag or malformed JSON fail | P1 | unit | junk enrichment stored |
 | G5 | unusable key logs a startup warning; a real-looking key does not | P2 | integration | silent start without a key |
 | G4b | the prompt carries the instructions, the title and the whole content; output with a missing or null field fails | P1 | unit | enrichment built from the title alone; a null field surfacing as a 500 |
-| G7 | the real OpenAI beans in the recorder's context use `text-embedding-3-small` and `gpt-5-mini` and send no temperature | P1 | component | a model drift under the recordings; gpt-5 rejecting a temperature |
+| G7 | the real OpenAI beans in the recorder's context use `text-embedding-3-small` and `gpt-6-luna` and send no temperature | P1 | component | a model drift under the recordings; gpt-5 rejecting a temperature |
 | G6 | in a `@SpringBootTest` the `EmbeddingModel` and `ChatModel` beans are the fakes | P1 | integration | a test reaching the real OpenAI |
 | F1 | a recorded text returns its recording (embedding and chat) | P1 | unit | fake serves the wrong output |
 | F2 | an unrecorded text fails, naming the text | P1 | unit | stale fixture passing silently |

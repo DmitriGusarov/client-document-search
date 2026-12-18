@@ -56,8 +56,8 @@ class FixtureRecorderTest {
       var chat = context.getBean(OpenAiChatModel.class);
 
       assertThat(embedding.getOptions().getModel()).isEqualTo("text-embedding-3-small");
-      assertThat(chat.getOptions().getModel()).isEqualTo("gpt-5-mini");
-      // gpt-5 models reject any temperature but the default, so none may be sent.
+      assertThat(chat.getOptions().getModel()).isEqualTo("gpt-6-luna");
+      // gpt-6 models refuse temperature unless reasoning effort is none, so none may be sent.
       assertThat(chat.getOptions().getTemperature()).isNull();
     }
   }
