@@ -5,10 +5,11 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Commit the recorded OpenAI outputs for the test corpus".
+- Latest verified commit: "Add documents to clients with enrichment, chunks and embeddings".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 122 tests). Needs Docker running for Testcontainers.
-- Active feature: none; F5-add-document is next. F3-deploy-skeleton is `blocked`,
+  feature-list validator, 143 tests). Needs Docker running for Testcontainers.
+- Active feature: F5-add-document, waiting for a real `OPENAI_API_KEY` in
+  `.env` to run `e2e.sh` (see `session-handoff.md`). F3-deploy-skeleton is `blocked`,
   parked by the human until the push and the EC2 deploy (its notes in
   `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
@@ -41,7 +42,8 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F5-add-document. Finish F3 when the human has pushed and deployed.
+1. Finish F5 once `.env` has a real key (`session-handoff.md`), then
+   F6-client-search. Finish F3 when the human has pushed and deployed.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -128,3 +130,18 @@ These need the human, not the agent:
   recorder) has not run live yet; the first live check is F5 on the
   compose stack with a key, or the demo.
 - Next best step: F5-add-document.
+
+### 2026-12-18: F5-add-document (in progress)
+
+- Goal: `POST /clients/{id}/documents` with enrichment, chunks, embeddings
+  and one transaction; 400, 404 and 503 as specified.
+- Completed: V2 migration, the document domain, the common 400/404/503
+  exceptions, `e2e.sh` steps; test plan and audit in `docs/qa/`.
+- Verification run and result: `./gradlew check` passes with 143 tests;
+  29 mutations caught; JaCoCo 100% for the F5 code; the compose stack is
+  healthy with the V2 indexes. `e2e.sh` got the expected 503 at the
+  document step because `.env` has no OpenAI key.
+- Risk or unresolved issue: the app's own calls to OpenAI have not run
+  live yet.
+- Next best step: the human adds the key to `.env`; then `e2e.sh`.
+
