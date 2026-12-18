@@ -79,6 +79,10 @@ Inside each domain dependencies point one way: `web -> service -> repository`.
   other domains' services, and `ai`.
 - `repository`: SQL through Spring's JDBC APIs. The only place that may open
   a transaction.
+- Domain records (immutable values such as `Client`, `Document`,
+  `ClientMatch`, `DocumentMatch`, `ClientHit`) live in the domain's root
+  package, outside the layers. Every layer of the domain may use them, and
+  other domains may use them through the services that return them.
 
 Between domains the direction is `search -> document -> client`, through
 services only. `ai` and `common` are leaves: domains use them, they use no
