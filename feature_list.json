@@ -168,7 +168,7 @@
         "docker compose up --build -d",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "Scope: search controller and service",

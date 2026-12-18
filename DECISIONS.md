@@ -4,6 +4,42 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-18: Client search details (F6)
+
+- Decision:
+  - A client hit is flat: `type`, then the client's own fields, then
+    `matched_fields`. `ClientHit` unwraps the `Client` with
+    `@JsonUnwrapped`. `SearchHit` (sealed) and `ClientHit` live in
+    `<root>.search` and carry the only Jackson annotations of the domain
+    records, because they are the shape of the list.
+  - `matched_fields` names each field that at least one word matched, in
+    the order first_name, last_name, email, description.
+  - One SQL statement: the word patterns go in as one `text[]`. A
+    `LATERAL` subquery compares each field with each word once, then
+    aggregates: `bool_and` of "some field matches" filters the row, and
+    `bool_or` per field gives `matched_fields`, so the filter and the
+    fields cannot drift apart. The description is wrapped in `coalesce`,
+    because a NULL would make the row's OR NULL instead of false. The
+    explicit `ESCAPE '\'` stays (backslash is Postgres's default, but
+    the decision on lexical search asks for it to be explicit).
+  - The query lives in `ClientRepository`, which owns the `clients` table.
+    There is no separate search repository.
+  - A blank `q` is rejected with `@NotBlank` on the request parameter (Spring
+    MVC method validation), so the service always gets at least one word.
+  - `e2e.sh` searches "NevisWealth" plus a word unique to the run, so
+    earlier runs' clients at neviswealth.com cannot fill the cap of 10.
+- Reason: the feature note asks for "type: client and the client's
+  fields". A static statement with an array parameter avoids building SQL
+  from the number of words.
+- Rejected alternative, and why: nesting the client under a `client` key
+  (the note asks for its fields on the item); one `AND` group per word
+  built into the SQL text (dynamic SQL for no gain); computing
+  `matched_fields` in Java (repeats the matching rules outside SQL);
+  separate `EXISTS` subqueries for the filter and for `matched_fields`
+  (the first version: eight copies of the match rule).
+- Constraint this creates: `ClientHit` must stay a flat object; a client
+  field named `type` or `matched_fields` would clash.
+
 ## 2026-12-18: Document creation details (F5)
 
 - Decision:

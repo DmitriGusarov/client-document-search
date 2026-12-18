@@ -76,4 +76,16 @@ expect "add a document to an unknown client" 404 "$status"
 status=$(post "/clients/$CLIENT_ID/documents" '{"title": " ", "content": "Some text"}')
 expect "add a document with a blank title" 400 "$status"
 
+# The brief's client example: the domain of the email finds the client. The
+# second word, unique to this run, keeps earlier runs' John Does from filling
+# the cap of 10 and shows that every word must match.
+RUN_WORD="${EMAIL%%@*}"
+status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" \
+  "$BASE_URL/search?q=NevisWealth%20$RUN_WORD")
+expect "search clients for NevisWealth" 200 "$status"
+grep -q "\"email\":\"$EMAIL\"" "$BODY_FILE" || fail \
+  "search clients for NevisWealth: the client created above is not in the results" \
+  "every word of q must match first name, last name, email or description" \
+  "check the client search query in ClientRepository"
+
 echo "e2e: all steps passed against $BASE_URL"
