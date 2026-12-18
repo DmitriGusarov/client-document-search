@@ -13,6 +13,9 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
@@ -94,14 +97,7 @@ public final class FixtureRecorder {
     Map<String, float[]> embeddings = new TreeMap<>();
     Map<String, String> chat = new TreeMap<>();
     var embeddingGateway = new EmbeddingGateway(recording(embeddingModel, embeddings), "recording");
-    var enrichmentGateway =
-        new EnrichmentGateway(
-            prompt -> {
-              var response = chatModel.call(prompt);
-              chat.put(Recordings.chatKey(prompt), response.getResult().getOutput().getText());
-              return response;
-            },
-            "recording");
+    var enrichmentGateway = new EnrichmentGateway(recording(chatModel, chat), "recording");
     var chunker = new Chunker(chunking);
     for (var document : corpus.documents()) {
       Enrichment enrichment = null;
@@ -116,6 +112,23 @@ public final class FixtureRecorder {
     }
     corpus.queries().forEach(embeddingGateway::embed);
     return new Recordings(embeddings, chat);
+  }
+
+  private static ChatModel recording(ChatModel delegate, Map<String, String> into) {
+    return new ChatModel() {
+      // ChatClient builds the prompt's options from these; OpenAiChatModel refuses any other kind.
+      @Override
+      public ChatOptions getOptions() {
+        return delegate.getOptions();
+      }
+
+      @Override
+      public ChatResponse call(Prompt prompt) {
+        var response = delegate.call(prompt);
+        into.put(Recordings.chatKey(prompt), response.getResult().getOutput().getText());
+        return response;
+      }
+    };
   }
 
   private static EmbeddingModel recording(EmbeddingModel delegate, Map<String, float[]> into) {
