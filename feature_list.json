@@ -204,8 +204,17 @@
         "docker compose up --build -d",
         "./scripts/e2e.sh http://localhost:8080"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-18 ./gradlew check: exit 0, 176 tests, 0 failed (commit 835fec6)",
+        "2026-12-18 ./init.sh on a fresh clone of 835fec6: exit 0 (the clone of 95a7f07 exposed a flaky ranking test, fixed in 835fec6; the ranking tests then passed 80 of 80 repeats)",
+        "2026-12-18 docker compose up --build -d: app and db healthy",
+        "2026-12-18 ./scripts/e2e.sh http://localhost:8080: all 8 steps passed, including search documents for the invoice number (the run's bill found)",
+        "2026-12-18 live GET /search?q=Elektrizitaetswerk: document hits {type, id, client_id, title, document_type, summary, created_at, snippet without markup, matched_by: [keyword]}, no content",
+        "2026-12-18 mutation check: 15 mutations, all caught (snippet markup and whole content, rank order, equal weights, rank dropped, match filter, 'simple' config, cap and default, id tie-break, clients-before-documents, matched_by, type value, NON_NULL), run in parallel scratchpad copies",
+        "2026-12-18 qa-pilot audit (docs/qa/audit-report-F7.md): 1 Important (ranking test did not test the weights) and 4 Worth-fixing findings fixed, 1 dropped",
+        "2026-12-18 JaCoCo: document and search packages at 100% instructions and branches"
+      ],
       "notes": [
         "Scope: the keyword leg (websearch_to_tsquery('english', q), ts_rank_cd, top 50) in the document search repository and service",
         "Scope: document hits in the typed list without content",
