@@ -13,6 +13,7 @@ public class TestcontainersConfiguration {
   @ServiceConnection
   public PostgreSQLContainer postgresContainer() {
     return new PostgreSQLContainer(
-        DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"));
+        DockerImageName.parse("pgvector/pgvector:1.0.0-pg17")
+            .asCompatibleSubstituteFor("postgres"));
   }
 }

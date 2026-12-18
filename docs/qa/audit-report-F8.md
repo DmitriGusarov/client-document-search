@@ -67,7 +67,8 @@ headline, and keyword candidates cut to the document limit.
   returns all 50 rows even with `ef_search` at 40 (checked on a temporary
   table: 50 rows; 40 with iterative scans off). Setting `ef_search` to 100
   still widens the search and is still tested, but the reason given in
-  DECISIONS.md "Chunked embeddings" no longer holds. Raised with the human.
+  DECISIONS.md "Chunked embeddings" no longer held. The human approved the
+  new reason, and the image is pinned to `pgvector/pgvector:1.0.0-pg17`.
 
 ## Healthy
 

@@ -16,7 +16,7 @@
 ## Test landscape
 
 - JUnit 5 with Spring Boot test, MockMvc (`MockMvcTester`), Testcontainers
-  (`pgvector/pgvector:pg17`), ArchUnit. No Playwright, no browser tests: browser
+  (`pgvector/pgvector:1.0.0-pg17`), ArchUnit. No Playwright, no browser tests: browser
   and Playwright modes of qa-pilot do not apply.
 - Location: `src/test/java/com/nevis/searchservice/`. Today (init session, no
   feature code): `ApplicationStartupTest` (2 tests), `BlankOpenAiKeyStartupTest`

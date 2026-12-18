@@ -52,6 +52,11 @@ instead of rewriting it.
   brief's example would rest on the keyword leg alone); 0.22 (keeps the
   passport for "address proof"); a full re-record for two queries (see
   above).
+- The Postgres image is pinned to `pgvector/pgvector:1.0.0-pg17` in
+  compose and in the tests (the same image the floating `pg17` tag pointed
+  to on 2026-12-18), so a pgvector release cannot change index behaviour
+  unnoticed. Upgrading is a deliberate change: re-run the tests and the
+  calibration.
 - Constraint this creates: the margin is about 0.03 on each side and rests
   on six queries. Re-recording, a model change or new documents need the
   table above re-run (the scores come from `openai-recordings.json`).
@@ -566,8 +571,14 @@ instead of rewriting it.
   takes no bind parameter and `set_config` takes only text.
 - Reason: one vector per document dilutes meaning and loses everything past
   the model's input limit; the best chunk also gives a snippet that shows why
-  the document matched. `hnsw.ef_search` defaults to 40, which caps an HNSW
-  index scan at 40 rows and would silently cut the 50 candidates.
+  the document matched. `hnsw.ef_search` is the size of the candidate list
+  an HNSW search keeps; at its default of 40 it is smaller than the 50
+  candidates asked for, so a larger list gives better recall. (Changed on
+  2026-12-18 with the human's approval. The earlier reason said 40 caps an
+  index scan at 40 rows. That holds only with iterative scans off: pgvector
+  1.0.0, the pinned version, defaults `hnsw.iterative_scan` to
+  `strict_order` and returns all 50 rows; checked on a temporary table, 50
+  rows at ef_search 40, 40 with iterative scans off.)
 - Rejected alternative, and why: one vector per document, truncated (diluted,
   loses the tail); grouping over the whole table (bypasses the HNSW index).
 - Constraint this creates: the similarity threshold is in config and is

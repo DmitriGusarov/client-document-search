@@ -181,8 +181,9 @@ These need the human, not the agent:
   e2e step; plan, review and audit in `docs/qa/`.
 - Verification run and result: see F8 evidence in `feature_list.json`.
 - Risk or unresolved issue: the threshold margin is about 0.03 each side
-  on six queries; pgvector 1.0 scans HNSW iteratively, so the ef_search
-  reason in DECISIONS.md "Chunked embeddings" is outdated (asked the
-  human); the `pgvector/pgvector:pg17` tag is not pinned to a version.
+  on six queries. pgvector 1.0 scans HNSW iteratively, so the ef_search
+  reason in DECISIONS.md "Chunked embeddings" was rewritten with the
+  human's approval, and the image is pinned to
+  `pgvector/pgvector:1.0.0-pg17`.
 - Next best step: F9-docs-and-demo.
 
