@@ -5,12 +5,12 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Add the semantic leg and Reciprocal Rank Fusion to document search".
+- Latest verified commit: "Add the README, a tested OpenAPI document and the seed script".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 206 tests). Needs Docker running for Testcontainers.
-- Active feature: none; F9-docs-and-demo is next. F3-deploy-skeleton is `blocked`,
-  parked by the human until the push and the EC2 deploy (its notes in
-  `feature_list.json` list what is left).
+  feature-list validator, 216 tests). Needs Docker running for Testcontainers.
+- Active feature: none. Every feature is `passing` except F3-deploy-skeleton
+  and F9-docs-and-demo, both `blocked` on the human's push and EC2 deploy
+  (their notes in `feature_list.json` list what is left).
 - Blockers: CI has not run yet: the GitHub repository exists (public,
   empty) but nothing is pushed.
 
@@ -40,6 +40,9 @@ session entries can be deleted once their content is in git history.
 - [ ] F3-deploy-skeleton (`blocked`): repository side done and verified
       locally; the push, the public package and the EC2 deploy are the
       human's
+- [ ] F9-docs-and-demo (`blocked`): README, OpenAPI, seed.sh done and
+      verified locally; seeding the demo and e2e.sh against it are the
+      human's
 
 ## Known issues
 
@@ -49,7 +52,8 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F9-docs-and-demo. Finish F3 when the human has pushed and deployed.
+1. The human pushes and deploys (F3), seeds the demo and runs e2e.sh
+   against it (F9). Then T10, the independent review.
 2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
    12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
    (T10) and fixes on 12-22; submission on 12-23.
@@ -64,7 +68,9 @@ These need the human, not the agent:
    fails every integration test without Docker.
 3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
 4. Create the EC2 instance, its security group and `.env`, and run the
-   deploy commands from `docs/DEPLOY.md` (F3, F9).
+   deploy commands from `docs/DEPLOY.md` (F3), then
+   `./scripts/seed.sh http://<ec2-ip>:8080 <access-key>` and
+   `./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>` (F9).
 5. Make the GHCR package public after the first push (`docs/DEPLOY.md`),
    and set a spending limit in the OpenAI account.
 6. Approve every `git push` when Claude Code asks.
@@ -187,3 +193,16 @@ These need the human, not the agent:
   `pgvector/pgvector:1.0.0-pg17`.
 - Next best step: F9-docs-and-demo.
 
+
+### 2026-12-18: F9-docs-and-demo
+
+- Goal: a reviewer can understand, run and try the service from the
+  README, Swagger UI and the seeded demo.
+- Completed: README, the OpenAPI document (snake_case schemas, every error
+  as a Problem, the hit oneOf, real examples) with `OpenApiDocsTest`,
+  `scripts/seed.sh`, the `.env.example` password note; plan and audit in
+  `docs/qa/`.
+- Verification run and result: see the F9 notes in `feature_list.json`.
+- Risk or unresolved issue: the README examples are from a local stack;
+  ids and dates differ on the demo. The deploy has never run.
+- Next best step: the human's push and deploy, then T10.
