@@ -314,8 +314,11 @@
         "docs/review/<date>.md exists and covers every check listed in notes",
         "each deliberately broken piece of core logic named in the review made ./gradlew test fail, and the break was reverted"
       ],
-      "state": "not_started",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-21 docs/review/2026-12-21.md (commit 9c86095), written by a fresh session at 5183dcf: every brief requirement run on a fresh compose stack, the rules in ENGINEERING-RULES.md and ARCHITECTURE.md, a qa-pilot audit of src/test/java, 15 findings in WHAT / WHY / FIX form, critical first",
+        "2026-12-21 the same review: 67 mutations applied in scratch clones, 61 made the tests fail (RRF, escaping, snippets, error mapping, the creation order, the fallback), 6 survived and are findings 7 and 8; the working tree was never mutated"
+      ],
       "notes": [
         "Scope: every brief requirement (docs/brief.pdf), with evidence",
         "Scope: every rule in docs/ENGINEERING-RULES.md and every boundary in ARCHITECTURE.md",
@@ -323,6 +326,73 @@
         "Scope: whether the tests catch real defects: break core logic deliberately (RRF, escaping, snippets, error mapping, the creation order, the fallback) and confirm a test fails each time",
         "Scope: fixes happen in a follow-up session, not in the review session",
         "Test first: none; this item produces a review, not code"
+      ]
+    },
+    {
+      "id": "F10-api-hardening",
+      "priority": 11,
+      "area": "review fixes",
+      "title": "Bound OpenAI waits and reject bad input with problem details",
+      "behavior": "With OpenAI unreachable, a search falls back to keyword-only within about 2 s and a document upload returns 503 within a bounded time. A NUL character or an over-long field returns 400, any unexpected error returns a problem-detail 500, and an integrity error other than the duplicate email is not reported as 409.",
+      "verification": [
+        "./gradlew check",
+        "an integration test whose fake embedding call stalls longer than the query budget: the search returns keyword-only within the budget",
+        "integration tests: NUL in every text field and in q returns 400; every new length limit at limit - 1, limit and limit + 1; an unexpected exception returns a problem-detail 500; a non-unique integrity error from ClientService is not a DuplicateEmailException",
+        "the compose stack with SPRING_AI_OPENAI_BASE_URL pointing at an unreachable address: the time of a search and of a document upload, measured",
+        "./scripts/e2e.sh http://localhost:8080 against the compose stack"
+      ],
+      "state": "active",
+      "evidence": [],
+      "notes": [
+        "From docs/review/2026-12-21.md: findings 1, 3, 7a and 10",
+        "Scope: timeouts and retries for the OpenAI chat and embedding clients; a time budget for the query embedding with the keyword-only fallback after it; the values in DECISIONS.md",
+        "Scope: NUL rejected with 400 in every request text field and in q; a catch-all problem-detail 500 without internals",
+        "Scope: @Size limits on names, email, description, social links, title and q, with 400s and boundary tests; whether a@b is accepted, recorded in DECISIONS.md",
+        "Scope: a test that a non-unique integrity error does not become 409 (kills the review's err-dup-any-integrity mutation)",
+        "Test first: yes for validation, error mapping and the fallback budget; the client timeouts are configuration, verified by running"
+      ]
+    },
+    {
+      "id": "F11-search-quality",
+      "priority": 12,
+      "area": "review fixes",
+      "title": "Ranking and paging fixes in search, and docs that match it",
+      "behavior": "Client hits are ordered by relevance and can be paged past the first 10; one long document cannot crowd every other document out of the semantic leg; e2e.sh asserts behaviour, not one title; the README examples, the Swagger examples and DECISIONS.md agree, and the threshold's limits are stated plainly.",
+      "verification": [
+        "./gradlew check",
+        "integration tests: client relevance order (exact, word start, substring, then name), paging on both sides of the page size, and a long document next to a short relevant one in the semantic leg (kills the review's search-vector-candidates-20 mutation)",
+        "after the human records the new corpus document: the brief's utility-bill example as written is a semantic hit",
+        "./scripts/e2e.sh http://localhost:8080 against the compose stack, including on a database that holds another utility bill"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "From docs/review/2026-12-21.md: findings 2, 4, 5, 6, 9 and 11a",
+        "Scope: client search ordered by relevance, with pagination (the human chose pagination over a truncation header); the API and OpenAPI change, recorded in DECISIONS.md",
+        "Scope: semantic candidates grouped per document, not shared chunks",
+        "Scope: e2e.sh asserts this run's bill is a semantic hit, not that a title is first",
+        "Scope: README examples regenerated from one seeded run, the same as SearchExamples; the keyword match from enrichment said up front",
+        "Scope: DECISIONS.md states the threshold's limits (six queries, nondeterministic enrichment); changing the F8 entry needs the human's approval",
+        "Scope: a corpus document whose content says utility bill; the human runs ./gradlew recordFixtures -PmissingOnly"
+      ]
+    },
+    {
+      "id": "F12-test-and-architecture-gaps",
+      "priority": 13,
+      "area": "review fixes",
+      "title": "Close the review's test and ArchUnit gaps",
+      "behavior": "ArchUnit rules match JDBC and SQL types by package, check domain root records, and forbid a web layer from calling another domain's service; the audited test gaps are closed; tests that pin only configuration are gone; the small production leftovers are cleaned up.",
+      "verification": [
+        "./gradlew check",
+        "each of the review's four surviving architecture mutations now fails ArchitectureTest",
+        "qa-pilot audit of the changed tests"
+      ],
+      "state": "not_started",
+      "evidence": [],
+      "notes": [
+        "From docs/review/2026-12-21.md: findings 8, 11b-11e, 14 and 15",
+        "Scope: the human decided a web layer calls only its own domain's service; ARCHITECTURE.md and a rule say so",
+        "Out of scope, by the human's choice: findings 12 (one shared Postgres container) and 13 (test helpers)"
       ]
     }
   ]
