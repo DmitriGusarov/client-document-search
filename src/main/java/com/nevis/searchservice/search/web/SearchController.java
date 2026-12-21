@@ -61,7 +61,7 @@ class SearchController {
             name = HttpHeaders.LINK,
             description =
                 "<...&client_offset=N>; rel=\"next\" when more clients match than this page"
-                    + " shows. Absent on the last page.",
+                    + " shows. Absent on the last page and when N would pass 1,000.",
             schema = @Schema(type = "string")),
         @Header(
             name = SEARCH_MODE,
@@ -96,16 +96,19 @@ class SearchController {
       @Parameter(description = "Skips this many clients; a multiple of 10 pages through them.")
           @RequestParam(name = "client_offset", defaultValue = "0")
           @Min(0)
-          @Max(1000)
+          @Max(SearchService.MAX_CLIENT_OFFSET)
           int clientOffset) {
     var result = searchService.search(q, clientOffset);
     var response = ResponseEntity.ok().header(TOTAL_CLIENTS, String.valueOf(result.totalClients()));
     if (result.nextClientOffset() != null) {
+      // q as a URI variable: encode() then escapes every reserved character in it, "+" and "&"
+      // included; a literal q would keep "+", which the server reads back as a space.
       String next =
           UriComponentsBuilder.fromPath("/search")
-              .queryParam("q", q)
+              .queryParam("q", "{q}")
               .queryParam("client_offset", result.nextClientOffset())
               .encode()
+              .buildAndExpand(q)
               .toUriString();
       response.header(HttpHeaders.LINK, "<" + next + ">; rel=\"next\"");
     }

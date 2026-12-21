@@ -169,6 +169,7 @@ class DocumentRepositoryTest {
   }
 
   private void insertDocument(UUID clientId, String content, float[] vector) {
+    // The document's content too, not a fixed text: the keyword tests search it.
     repository.insert(
         new NewDocument(clientId, "Title", content, null, null, List.of()),
         List.of(new NewChunk("content", 0, content, vector)));

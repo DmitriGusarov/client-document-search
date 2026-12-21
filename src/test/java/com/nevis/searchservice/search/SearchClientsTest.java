@@ -10,6 +10,7 @@ import com.nevis.searchservice.document.NewDocument;
 import com.nevis.searchservice.document.repository.DocumentRepository;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
 import java.io.UnsupportedEncodingException;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -171,15 +172,29 @@ class SearchClientsTest {
     assertThat(ids(search("z ann"))).containsExactly(ann, annabel);
   }
 
+  /**
+   * Each word with regular expression characters starts a word in one client and sits inside a word
+   * in the other, which sorts first by name. The decoy text before it matches the word read as an
+   * unescaped regular expression at a word start, so a missing escape would rank both as word
+   * starts and put the decoy first (or fail on an invalid expression).
+   */
   @ParameterizedTest(name = "q = {0}")
-  @ValueSource(strings = {"c++", "(mostly", "[x]", "a.b", "\\d"})
-  void findsAWordWithRegularExpressionCharactersLiterally(String q) {
+  @CsvSource(
+      delimiterString = "=>",
+      textBlock =
+          """
+          c++ => c
+          (mostly => mostly
+          [x] => x
+          a.b => axb
+          \\d => 7
+          """)
+  void ranksAWordWithRegularExpressionCharactersLiterally(String q, String decoy) {
     TestDatabase.empty(jdbc);
-    String client =
-        insert("Dev", "Eloper", "dev@x.com", "c++ (mostly [x] a.b \\d", new String[] {}).toString();
-    insert("Other", "One", "other@x.com", "cxx mostly x axb d", new String[] {});
+    String wordStart = insert("Zed", "Zed", "z@x.com", "see " + q, new String[] {}).toString();
+    String inside = insert("Abe", "Abe", "a@x.com", decoy + " zz" + q, new String[] {}).toString();
 
-    assertThat(ids(search(q))).containsExactly(client);
+    assertThat(ids(search(q))).containsExactly(wordStart, inside);
   }
 
   @ParameterizedTest(name = "{0} matching, offset {1}")
@@ -225,10 +240,65 @@ class SearchClientsTest {
     assertThat(openAi.calls()).isEqualTo(1);
   }
 
-  @ParameterizedTest(name = "client_offset = {0}")
-  @ValueSource(ints = {0, 1000})
-  void acceptsAClientOffsetFromZeroTo1000(int offset) {
-    assertThat(search("john", offset)).hasStatus(HttpStatus.OK);
+  @Test
+  void acceptsAClientOffsetFromZeroTo1000AndReturnsAnEmptyPagePastTheTotal() {
+    TestDatabase.empty(jdbc);
+    String john = insert("John", "Doe", "john@x.com", null, new String[] {}).toString();
+
+    var first = search("john", 0);
+    assertThat(ids(first)).containsExactly(john);
+    assertThat(first).hasHeader("X-Total-Clients", "1").doesNotContainHeader("Link");
+
+    var last = search("john", 1000);
+    assertThat(ids(last)).isEmpty();
+    assertThat(last).hasHeader("X-Total-Clients", "1").doesNotContainHeader("Link");
+  }
+
+  @Test
+  void followsTheNextLinkForAQueryWithReservedCharacters() {
+    TestDatabase.empty(jdbc);
+    // A "+" read back as a space would search for "c x&y", which this 12th client also matches.
+    insert("Only", "C", "only@x.com", "c x&y", new String[] {});
+    List<String> expected = new ArrayList<>();
+    for (int i = 0; i < 11; i++) {
+      expected.add(
+          insert("First", "Last" + (char) ('A' + i), "r" + i + "@x.com", "c++ x&y", new String[] {})
+              .toString());
+    }
+
+    var first = search("c++ x&y", 0);
+    assertThat(first).hasHeader("X-Total-Clients", "11");
+    // Every reserved character percent-encoded: a server reads a bare "+" as a space. MockMvc does
+    // not, so following the link below would not show that on its own.
+    assertThat(first)
+        .hasHeader("Link", "</search?q=c%2B%2B%20x%26y&client_offset=10>; rel=\"next\"");
+    String link = first.getResponse().getHeader("Link");
+
+    openAi.useDeterministic();
+    var second = mvc.get().uri(URI.create(link.substring(1, link.indexOf('>')))).exchange();
+    assertThat(ids(second)).containsExactly(expected.get(10));
+    assertThat(second).hasHeader("X-Total-Clients", "11");
+  }
+
+  @ParameterizedTest(name = "offset {0}")
+  @CsvSource({"990, 1000", "1000, "})
+  void offersNoNextPageBeyondTheLargestOffset(int offset, Integer nextOffset) {
+    TestDatabase.empty(jdbc);
+    jdbc.sql(
+            "INSERT INTO clients (first_name, last_name, email)"
+                + " SELECT 'Many', 'Client', 'many' || n || '@x.com' FROM generate_series(1, 1011) n")
+        .update();
+
+    var result = search("many", offset);
+
+    assertThat(ids(result)).hasSize(10);
+    assertThat(result).hasHeader("X-Total-Clients", "1011");
+    if (nextOffset == null) {
+      assertThat(result).doesNotContainHeader("Link");
+    } else {
+      assertThat(result)
+          .hasHeader("Link", "</search?q=many&client_offset=" + nextOffset + ">; rel=\"next\"");
+    }
   }
 
   @ParameterizedTest(name = "client_offset = {0}")
@@ -332,39 +402,37 @@ class SearchClientsTest {
    * semantic leg finds nothing whatever the vector, so the deterministic one serves.
    */
   private MvcTestResult search(String q) {
-    openAi.useDeterministic();
-    var result = mvc.get().uri("/search").queryParam("q", q).exchange();
-    // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
-    assertThat(result).doesNotContainHeader("X-Search-Mode");
-    return result;
+    return search(mvc.get().uri("/search").queryParam("q", q));
   }
 
   private MvcTestResult search(String q, int clientOffset) {
-    openAi.useDeterministic();
-    var result =
+    return search(
         mvc.get()
             .uri("/search")
             .queryParam("q", q)
-            .queryParam("client_offset", String.valueOf(clientOffset))
-            .exchange();
+            .queryParam("client_offset", String.valueOf(clientOffset)));
+  }
+
+  private MvcTestResult search(MockMvcTester.MockMvcRequestBuilder request) {
+    openAi.useDeterministic();
+    var result = request.exchange();
     // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
     assertThat(result).doesNotContainHeader("X-Search-Mode");
     return result;
   }
 
   private static List<String> types(MvcTestResult result) {
-    assertThat(result).hasStatus(HttpStatus.OK);
-    try {
-      return JsonPath.read(result.getResponse().getContentAsString(), "$[*].type");
-    } catch (UnsupportedEncodingException e) {
-      throw new IllegalStateException(e);
-    }
+    return list(result, "$[*].type");
   }
 
   private static List<String> ids(MvcTestResult result) {
+    return list(result, "$[*].id");
+  }
+
+  private static List<String> list(MvcTestResult result, String path) {
     assertThat(result).hasStatus(HttpStatus.OK);
     try {
-      return JsonPath.read(result.getResponse().getContentAsString(), "$[*].id");
+      return JsonPath.read(result.getResponse().getContentAsString(), path);
     } catch (UnsupportedEncodingException e) {
       throw new IllegalStateException(e);
     }

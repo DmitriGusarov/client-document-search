@@ -16,6 +16,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class SearchService {
 
+  /** The largest client_offset accepted; no next page is offered past it. */
+  public static final int MAX_CLIENT_OFFSET = 1000;
+
   private final ClientSearchService clientSearchService;
   private final DocumentSearchService documentSearchService;
 
@@ -30,7 +33,7 @@ public class SearchService {
     Stream<SearchHit> clients =
         page.matches().stream().map(match -> new ClientHit(match.client(), match.matchedFields()));
     int next = clientOffset + clientSearchService.pageSize();
-    Integer nextClientOffset = next < page.total() ? next : null;
+    Integer nextClientOffset = next < page.total() && next <= MAX_CLIENT_OFFSET ? next : null;
     if (clientOffset > 0) {
       return new SearchResult(clients.toList(), false, page.total(), nextClientOffset);
     }

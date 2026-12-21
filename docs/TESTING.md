@@ -40,7 +40,12 @@ rows. Each feature that changes the API extends `e2e.sh`.
   leg (client search, keyword search) also use it for the search request:
   every search embeds q, and a hash-based query vector scores about 0
   against any recorded chunk, so the semantic leg adds nothing. Semantic
-  and hybrid ranking tests always use recordings.
+  and hybrid ranking tests always use recordings, with one exception:
+  tests of a candidate count or a grouping rule (how many nearest
+  documents a leg keeps, which chunks a document contributes) plant
+  vectors with `FakeOpenAi.near(query, other, weight)`, whose weight sets
+  a known similarity order. Recorded vectors cannot place 25 documents
+  just inside a limit; these tests check the limit, never relevance.
 - Tests set `spring.ai.openai.api-key=test`, so the gateways reach the fakes.
 - The corpus is `src/test/resources/fixtures/corpus.json`, shared with
   `scripts/seed.sh` and `scripts/e2e.sh`.

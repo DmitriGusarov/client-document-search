@@ -29,8 +29,8 @@ instead of rewriting it.
   for an embedding); `pg_trgm` similarity as the order (needs the extension
   and an index for a demo-sized table; it stays the scaling step).
 - Constraint this creates: the offset is capped at 1,000, so at most 1,010
-  clients are reachable for one query; a narrower query is the way past
-  that. The total costs a count over the matching clients on every search.
+  clients are reachable for one query, and no `Link` points past 1,000; a
+  narrower query is the way past that. The total costs a count over the matching clients on every search.
 
 ## 2026-12-21: Semantic candidates are documents (F11)
 
