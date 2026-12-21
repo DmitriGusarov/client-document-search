@@ -8,9 +8,10 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: none. F3-deploy-skeleton and F9-docs-and-demo are
-  `blocked` on the human's EC2 deploy and seeding. The GHCR package is
-  public (F3 V11 passed: anonymous pull works).
+- Active feature: none. The EC2 demo is deployed, seeded and passes
+  `e2e.sh` (F3 V10, F9 E1). F3 is `blocked` only on the security group
+  output (V13); F9 only on the human's choice about the demo address in
+  the README.
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
   `spotlessJavaCheck` because Spotless's formatter version depended on
   the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
@@ -73,10 +74,9 @@ These need the human, not the agent:
 2. Run Claude Code on your own machine with Docker running; Testcontainers
    fails every integration test without Docker.
 3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
-4. Create the EC2 instance, its security group and `.env`, and run the
-   deploy commands from `docs/DEPLOY.md` (F3), then
-   `./scripts/seed.sh http://<ec2-ip>:8080 <access-key>` and
-   `./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>` (F9).
+4. Send the `aws ec2 describe-security-groups` output for the demo's
+   group (F3 V13), and decide whether the demo address goes into the
+   README (F9).
 5. Set a spending limit in the OpenAI account.
 6. Approve every `git push` when Claude Code asks.
 7. Submit through the Ashby link: the repo URL, the demo URL and the access
@@ -228,5 +228,8 @@ These need the human, not the agent:
   and F3 is `blocked` again.
   The human then made the package public; V11 passed (anonymous pull).
 - Risk or unresolved issue: the EC2 deploy has never run.
-- Next best step: the human's deploy (V10, V13), then F9's seeding and
+- Later the same day: the human deployed, seeded and ran `e2e.sh` on EC2
+  (all 10 steps); the agent checked health, Swagger, the 401s and that
+  5432 is closed from outside.
+- Next best step: V13 from the human, the README address decision, then
   T10.

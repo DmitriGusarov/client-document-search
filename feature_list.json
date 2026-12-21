@@ -83,7 +83,9 @@
       "evidence": [
         "2026-12-21 V2: CI run 50780720078 on main (commit 4afda89): check and publish both succeeded; image pushed as ghcr.io/dmitrigusarov/client-document-search:latest and :4afda89430dafb7007fbbc44d11706a837de6567 (linux/amd64, manifest sha256:e968289039e0...)",
         "2026-12-21 run #1 (50327586842, commit 3a69bc5) had failed at spotlessJavaCheck; fixed by pinning the daemon JVM and google-java-format (a3d0999, 9b597da)",
-        "2026-12-21 V11: after the human made the package public, an anonymous pull (empty DOCKER_CONFIG) of ghcr.io/dmitrigusarov/client-document-search:latest succeeded (digest sha256:388a42423a13..., linux/amd64, org.opencontainers.image.source label present); the denied-before side was not observed, since the package was already public when checked"
+        "2026-12-21 V11: after the human made the package public, an anonymous pull (empty DOCKER_CONFIG) of ghcr.io/dmitrigusarov/client-document-search:latest succeeded (digest sha256:388a42423a13..., linux/amd64, org.opencontainers.image.source label present); the denied-before side was not observed, since the package was already public when checked",
+        "2026-12-21 V10: the human deployed per docs/DEPLOY.md and ran ./scripts/e2e.sh against the EC2 demo with the access key: all 10 steps passed, including the request without the key (401)",
+        "2026-12-21 V10, checked from the agent's machine against the EC2 demo: POST /clients with {} and no key 401, GET /search without a key 401, /actuator/health UP, /swagger-ui.html and /v3/api-docs 200; port 5432 not reachable from outside"
       ],
       "notes": [
         "Scope: the CI publish job (linux/amd64 image to GHCR)",
@@ -91,7 +93,7 @@
         "Scope: the deploy itself is a human step",
         "Test first: none; verified by running it",
         "Blocked 2026-12-17, parked by the human: the repository side is done and verified locally (commit de38543; test plan V1, V3-V9, V12, V14, V15 passed).",
-        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public. Only the EC2 deploy remains, the human's: create the instance and deploy per docs/DEPLOY.md (V13 security group output, V10 e2e.sh and the 401 check against the EC2 address)."
+        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public, and V10 after the human deployed. Only V13 remains, the human's: the aws ec2 describe-security-groups output for the instance's group (app port open to all, SSH from one IP, nothing else)."
       ]
     },
     {
@@ -281,7 +283,10 @@
         "git log -p --all | grep -nE 'sk-[A-Za-z0-9_-]{20,}' finds nothing (no secret in the git history)"
       ],
       "state": "blocked",
-      "evidence": [],
+      "evidence": [
+        "2026-12-21 E1: the human ran ./scripts/seed.sh against the EC2 demo: 2 clients and 5 documents added, 0 already there; then ./scripts/e2e.sh against it: all 10 steps passed",
+        "2026-12-21 git log -p --all | grep -cE 'sk-[A-Za-z0-9_-]{20,}': 0 (commit cd3bde5)"
+      ],
       "notes": [
         "Scope: the README, leading with what the service does, the API and the two brief examples with real requests and responses",
         "Scope: README, then: running with and without an OpenAI key, and the demo URL (the key goes with the submission, never in the repo)",
@@ -292,7 +297,8 @@
         "Scope: scripts/seed.sh <base-url> [access-key] using the corpus",
         "Scope: the final deploy and seeding are human steps",
         "Test first: none; verified by running",
-        "Blocked 2026-12-18 on the human's deploy: the repository side is done and verified locally (commit 543c417). Passed: ./gradlew check with 216 tests; init.sh on a fresh clone exit 0; the acceptance checklist (a fresh agent answered what, how organized, how to run, verify and what next from the repo alone); git log -p --all finds no sk- key and .env was never tracked; README curls and seed.sh ran against a local stack (with and without the access key and the OpenAI key, re-run skips every client); e2e.sh passed 9 steps on the rebuilt compose stack; 3 OpenAPI mutations caught; JaCoCo 100% on common and search.web; audit in docs/qa/audit-report-F9.md. Waiting on the human: deploy per docs/DEPLOY.md, scripts/seed.sh and ./scripts/e2e.sh against the EC2 address (E1), after F3."
+        "Blocked 2026-12-18 on the human's deploy: the repository side is done and verified locally (commit 543c417). Passed: ./gradlew check with 216 tests; init.sh on a fresh clone exit 0; the acceptance checklist (a fresh agent answered what, how organized, how to run, verify and what next from the repo alone); git log -p --all finds no sk- key and .env was never tracked; README curls and seed.sh ran against a local stack (with and without the access key and the OpenAI key, re-run skips every client); e2e.sh passed 9 steps on the rebuilt compose stack; 3 OpenAPI mutations caught; JaCoCo 100% on common and search.web; audit in docs/qa/audit-report-F9.md. Waiting on the human: deploy per docs/DEPLOY.md, scripts/seed.sh and ./scripts/e2e.sh against the EC2 address (E1), after F3.",
+        "2026-12-21: E1 passed (deploy, seed and e2e.sh on the EC2 demo). Still open: the README shows the demo as http://<demo-ip>:8080; the human decides whether the real address goes into the public README or only into the submission."
       ]
     },
     {
