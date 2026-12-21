@@ -7,8 +7,9 @@ assignment (`docs/brief.pdf`).
 - **Clients** are found by every word of the query in their first name, last
   name, email or description: "NevisWealth" finds
   `john.doe@neviswealth.com`.
-- **Documents** are found by meaning and by keyword: "address proof" finds a
-  utility bill that never uses those words. Each document is summarized,
+- **Documents** are found by meaning and by keyword: "address proof" finds
+  utility bills whose text never uses those words. They match by keyword
+  too, but only through the "proof of address" tag the LLM gave them. Each document is summarized,
   typed and tagged by an LLM when it is added (the brief's optional
   summary); if that call fails, the document is stored without them and
   stays searchable.
@@ -34,8 +35,9 @@ Both carry examples and every error response.
 
 ### Examples
 
-These are real responses from a local stack loaded with
-`scripts/seed.sh` (long snippets and summaries cut with `…`).
+These are real responses from one run on a fresh local stack: `scripts/seed.sh`,
+then the requests below (long snippets and summaries cut with `…`). The
+Swagger UI examples come from the same run.
 
 Register a client:
 
@@ -48,7 +50,7 @@ curl -s -X POST localhost:8080/clients -H 'Content-Type: application/json' -d '{
 
 ```json
 {
-  "id": "15193468-0fbe-4091-afc4-e98b4cc70e61",
+  "id": "44a55837-ebb9-4997-ba0f-a9179b7a57c9",
   "first_name": "John",
   "last_name": "Doe",
   "email": "john.doe@neviswealth.com",
@@ -60,31 +62,32 @@ curl -s -X POST localhost:8080/clients -H 'Content-Type: application/json' -d '{
 Add a document (takes a few seconds: one LLM call and the embeddings):
 
 ```bash
-curl -s -X POST localhost:8080/clients/15193468-0fbe-4091-afc4-e98b4cc70e61/documents \
+curl -s -X POST localhost:8080/clients/44a55837-ebb9-4997-ba0f-a9179b7a57c9/documents \
   -H 'Content-Type: application/json' -d '{"title": "Utility bill",
   "content": "Stadtwerke Muenchen. Customer: John Doe, Leopoldstrasse 12, 80802 Muenchen. Gas and electricity for February. Amount due: EUR 94.20."}'
 ```
 
 ```json
 {
-  "id": "fb177f53-ca24-41a6-b18c-4dc61cece379",
-  "client_id": "15193468-0fbe-4091-afc4-e98b4cc70e61",
+  "id": "8ea3e9cd-9a4c-46a5-9fac-f29cce27ad1d",
+  "client_id": "44a55837-ebb9-4997-ba0f-a9179b7a57c9",
   "title": "Utility bill",
   "content": "Stadtwerke Muenchen. Customer: John Doe, Leopoldstrasse 12, 80802 Muenchen. Gas and electricity for February. Amount due: EUR 94.20.",
-  "created_at": "2026-12-18T15:07:56.762821Z",
-  "summary": "A Stadtwerke Muenchen bill for John Doe showing gas and electricity charges for February, with EUR 94.20 due.",
+  "created_at": "2026-12-21T16:06:19.98374Z",
+  "summary": "A Stadtwerke Muenchen bill for gas and electricity for February, addressed to John Doe at Leopoldstrasse 12, Muenchen. It shows an amount due of EUR 94.20.",
   "document_type": "utility bill",
-  "tags": ["proof of address", "utilities", "gas", "electricity", "bill payment"]
+  "tags": ["proof of address", "gas", "electricity", "utility expenses", "amount due"]
 }
 ```
 
-The brief's client example, `GET /search?q=NevisWealth`:
+The brief's client example, `GET /search?q=NevisWealth` (the response
+carries `X-Total-Clients: 2`):
 
 ```json
 [
   {
     "type": "client",
-    "id": "15193468-0fbe-4091-afc4-e98b4cc70e61",
+    "id": "44a55837-ebb9-4997-ba0f-a9179b7a57c9",
     "first_name": "John",
     "last_name": "Doe",
     "email": "john.doe@neviswealth.com",
@@ -103,23 +106,28 @@ The brief's client example, `GET /search?q=NevisWealth`:
 ]
 ```
 
-The brief's document example, `GET /search?q=address%20proof`. Neither
-bill contains "address" or "proof":
+The brief's document example, `GET /search?q=address%20proof`. No bill's
+text contains "address" or "proof": each is found by meaning, and by
+keyword through the "proof of address" tag its enrichment added. The bank
+statement and the passport sit near the similarity threshold, so whether
+they are listed changes from one seed to the next (`DECISIONS.md`, "What
+the similarity threshold can and cannot show"):
 
 ```json
 [
   {
     "type": "document",
-    "id": "fca83211-8acb-4d06-aafc-77192ed0d719",
-    "client_id": "b14c1876-d464-4973-a9c2-42e755c398e7",
-    "title": "Electricity bill March",
-    "document_type": "electricity bill",
-    "summary": "An ewz electricity bill addressed to Marco Bianchi for service at Seefeldstrasse 42, covering 1–31 March. …",
-    "created_at": "2026-12-18T14:53:39.887184Z",
-    "snippet": "ewz Elektrizitaetswerk der Stadt Zuerich\nCustomer: Marco Bianchi, Seefeldstrasse 42, 8008 Zuerich\n…",
+    "id": "8ea3e9cd-9a4c-46a5-9fac-f29cce27ad1d",
+    "client_id": "44a55837-ebb9-4997-ba0f-a9179b7a57c9",
+    "title": "Utility bill",
+    "document_type": "utility bill",
+    "summary": "A Stadtwerke Muenchen bill for gas and electricity for February, addressed to John Doe at Leopoldstrasse 12, Muenchen. It shows …",
+    "created_at": "2026-12-21T16:06:19.98374Z",
+    "snippet": "Stadtwerke Muenchen. Customer: John Doe, Leopoldstrasse 12, 80802 Muenchen. Gas and electricity for February. Amount due: EUR 94.20.",
     "matched_by": ["semantic", "keyword"]
   },
-  { "type": "document", "title": "Utility bill", "matched_by": ["semantic", "keyword"], "…": "…" },
+  { "type": "document", "title": "Electricity bill March", "matched_by": ["semantic", "keyword"], "…": "…" },
+  { "type": "document", "title": "Utility bill Q1", "matched_by": ["semantic", "keyword"], "…": "…" },
   { "type": "document", "title": "Bank statement April", "matched_by": ["semantic"], "…": "…" },
   { "type": "document", "title": "Passport scan", "matched_by": ["semantic"], "…": "…" }
 ]
@@ -136,7 +144,7 @@ How to read a search result:
   close to the query's) and/or `keyword` (Postgres full-text search over
   title, summary, type, tags and content). The bills match "address proof"
   by keyword only through their LLM enrichment: the tag "proof of address"
-  and, for one, "addressed" in the summary.
+  and, for John Doe's bill, "addressed" in the summary.
 - `snippet` is the matching part of the text: the closest chunk for a
   semantic hit, the passage around the matched words for a keyword hit.
 - The response header `X-Search-Mode: keyword-only` means the query could

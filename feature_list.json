@@ -373,8 +373,18 @@
         "after the human records the new corpus document: the brief's utility-bill example as written is a semantic hit",
         "./scripts/e2e.sh http://localhost:8080 against the compose stack, including on a database that holds another utility bill"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-21 ./gradlew check: exit 0, 281 tests, 0 failed",
+        "2026-12-21 test first: the per-document semantic tests failed on the chunk query (61 rows of one document; a far content chunk returned); the audit's Link tests failed before their fixes (q=c++ unencoded; Link to offset 1010)",
+        "2026-12-21 the human recorded the corpus document Utility bill Q1 with recordFixtures -PmissingOnly: 2 embeddings and 1 chat answer added, no existing recording changed; findsADocumentThatSaysUtilityBillByMeaningForAddressProof passes",
+        "2026-12-21 compose stack on port 18080, fresh database, scripts/seed.sh then the README requests: ./scripts/e2e.sh passed all steps with three bills in the database, two titled utility bill; 12 matching clients paged as 10 + 2 with X-Total-Clients 12 and one Link; client_offset=1001 400",
+        "2026-12-21 EXPLAIN of the semantic query: Index Scan using document_chunks_embedding_idx under the per-document grouping",
+        "2026-12-21 mutation check in scratchpad copies: 16 of 16 caught (each match tier, sum as max, order without score, offset ignored, total capped, next <= total, documents on every page, @Max raised, no regex escape, word start anywhere, no grouping, chunk scan = documents, no best content chunk, every chunk of a document, vector-candidates 20 = the review's search-vector-candidates-20); no-regex-escape caught again by the reworked integration test",
+        "2026-12-21 qa-pilot audit (docs/qa/audit-report-F11.md): 1 Important (Link encoding) and 5 Worth-fixing findings fixed, 3 suspicions dropped with reasons",
+        "2026-12-21 JaCoCo: every line and branch of ClientRepository, ClientSearchService, SearchService, SearchController and DocumentRepository covered",
+        "2026-12-21 README and SearchExamples regenerated from that one run; OpenApiDocsTest passes"
+      ],
       "notes": [
         "From docs/review/2026-12-21.md: findings 2, 4, 5, 6, 9 and 11a",
         "Scope: client search ordered by relevance, with pagination (the human chose pagination over a truncation header); the API and OpenAPI change, recorded in DECISIONS.md",

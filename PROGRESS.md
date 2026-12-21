@@ -5,13 +5,14 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
+- Latest verified commit: "Mark F11-search-quality passing with its evidence".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: none. Every feature through F10 is `passing`; F11 and
-  F12 (review fixes the human chose) are next. The EC2
-  demo (eu-north-1, reached through SSM, no SSH) is deployed, seeded and
-  passes `e2e.sh`.
+  feature-list validator, 281 tests). Needs Docker running for Testcontainers.
+- Active feature: none. Every feature through F11 is `passing`; F12
+  (the last review fixes the human chose) is next. The EC2 demo
+  (eu-north-1, reached through SSM, no SSH) runs the code from before F10:
+  it needs a push, a redeploy and a re-seed (the corpus has a new
+  document).
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
   `spotlessJavaCheck` because Spotless's formatter version depended on
   the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
@@ -46,6 +47,9 @@ session entries can be deleted once their content is in git history.
 - [x] T10-independent-review: `docs/review/2026-12-21.md`, 15 findings
 - [x] F10-api-hardening: OpenAI time limits, NUL and length limits, the
       catch-all 500 (evidence in `feature_list.json`)
+- [x] F11-search-quality: ranked and paged clients, per-document semantic
+      candidates, the utility-bill example, README and Swagger examples
+      from one run (evidence in `feature_list.json`)
 
 ## In progress
 
@@ -62,11 +66,15 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F11-search-quality (client relevance and paging, per-document semantic
-   candidates, e2e.sh, README, threshold limits; the human records one
-   corpus document), then F12-test-and-architecture-gaps.
-2. Pace to the deadline (submit by 2026-12-23): F11 and F12 on 12-22;
-   submission on 12-23.
+1. F12-test-and-architecture-gaps (ArchUnit by package and web calling
+   only its own service, the remaining test gaps, config tests,
+   production leftovers).
+2. The human pushes and redeploys the demo. `seed.sh` skips a client that
+   already exists together with its documents, so on the seeded demo the
+   new corpus document "Utility bill Q1" is added by hand: one
+   `POST /clients/{Marco Bianchi's id}/documents` with its title and
+   content from `corpus.json`.
+3. Submit by 2026-12-23.
 
 ## Human to-dos
 
@@ -84,6 +92,20 @@ These need the human, not the agent:
    key. The key never goes into the repo.
 
 ## Session log
+
+### 2026-12-21: F11-search-quality
+
+- Goal: review findings 2, 4, 5, 6, 9 and 11a.
+- Completed: client ranking and paging (`client_offset`,
+  `X-Total-Clients`, `Link`), semantic candidates grouped by document,
+  e2e.sh asserting behaviour, a DECISIONS entry on the threshold's
+  limits, the "Utility bill Q1" corpus document (recorded by the human),
+  README and Swagger examples from one run.
+- Verification run and result: see F11 evidence in `feature_list.json`.
+  The audit found a real bug: the next-page `Link` left `+` unencoded.
+- Risk or unresolved issue: the demo runs pre-F10 code until the human
+  pushes and redeploys.
+- Next best step: F12-test-and-architecture-gaps.
 
 ### 2026-12-17: init session
 
