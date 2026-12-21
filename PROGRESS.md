@@ -58,11 +58,10 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. The human pushes and deploys (F3), seeds the demo and runs e2e.sh
-   against it (F9). Then T10, the independent review.
-2. Pace to the deadline (submit by 2026-12-23): F1-F3 on 12-18; F4-F5 on
-   12-19; F6-F7 on 12-20; F8 on 12-21; F9 on 12-21 or 12-22; review
-   (T10) and fixes on 12-22; submission on 12-23.
+1. T10, the independent review, in a fresh session; fixes in the session
+   after it.
+2. Pace to the deadline (submit by 2026-12-23): review (T10) and fixes on
+   12-22; submission on 12-23.
 
 ## Human to-dos
 
