@@ -17,7 +17,8 @@ public final class FakeOpenAi {
   static final String CANNED_ENRICHMENT =
       """
       {"summary": "A document used in a test.", "documentType": "test document", \
-      "tags": ["test", "fixture", "deterministic"]}""";
+      "tags": ["test", "fixture", "deterministic"]}\
+      """;
 
   private static final String RECORD_HINT =
       " Add it to src/test/resources/fixtures/corpus.json and ask the human to run"

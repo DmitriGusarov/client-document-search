@@ -64,11 +64,10 @@ class DocumentRepositoryTest {
     // otherwise pick a sequential scan, which no index problem could affect.
     var nearest =
         new TransactionTemplate(transactionManager)
-            .execute(
-                status -> {
-                  jdbc.sql("SET LOCAL enable_seqscan = off").update();
-                  return repository.nearestChunks(FakeOpenAi.vectorFor("Text 7"), 50, 100);
-                });
+            .execute(status -> {
+              jdbc.sql("SET LOCAL enable_seqscan = off").update();
+              return repository.nearestChunks(FakeOpenAi.vectorFor("Text 7"), 50, 100);
+            });
 
     assertThat(nearest).hasSize(50);
     assertThat(nearest.get(0).content()).isEqualTo("Text 7");
@@ -97,12 +96,11 @@ class DocumentRepositoryTest {
 
     // The service's read-only repository transaction joins this one, so the setting is visible.
     int pid =
-        transactions.execute(
-            status -> {
-              searchService.search("anything");
-              assertThat(show()).isEqualTo("100");
-              return backendPid();
-            });
+        transactions.execute(status -> {
+          searchService.search("anything");
+          assertThat(show()).isEqualTo("100");
+          return backendPid();
+        });
 
     // The same connection afterwards: a session-level setting would still be 100.
     String after = null;

@@ -273,16 +273,15 @@ class AddDocumentTest {
             "SELECT client_id, title, content, summary, document_type, tags, created_at"
                 + " FROM documents WHERE id = ?")
         .param(id)
-        .query(
-            (rs, n) ->
-                new DocumentRow(
-                    rs.getObject("client_id", UUID.class),
-                    rs.getString("title"),
-                    rs.getString("content"),
-                    rs.getString("summary"),
-                    rs.getString("document_type"),
-                    List.of((String[]) rs.getArray("tags").getArray()),
-                    rs.getObject("created_at", OffsetDateTime.class)))
+        .query((rs, n) ->
+            new DocumentRow(
+                rs.getObject("client_id", UUID.class),
+                rs.getString("title"),
+                rs.getString("content"),
+                rs.getString("summary"),
+                rs.getString("document_type"),
+                List.of((String[]) rs.getArray("tags").getArray()),
+                rs.getObject("created_at", OffsetDateTime.class)))
         .single();
   }
 
@@ -291,11 +290,10 @@ class AddDocumentTest {
     Map<String, List<String>> weights = new TreeMap<>();
     jdbc.sql("SELECT lexeme, weights FROM unnest((SELECT tsv FROM documents WHERE id = ?))")
         .param(id)
-        .query(
-            rs -> {
-              weights.put(
-                  rs.getString("lexeme"), List.of((String[]) rs.getArray("weights").getArray()));
-            });
+        .query(rs -> {
+          weights.put(
+              rs.getString("lexeme"), List.of((String[]) rs.getArray("weights").getArray()));
+        });
     return weights;
   }
 
@@ -306,13 +304,12 @@ class AddDocumentTest {
             "SELECT kind, chunk_index, content, embedding::text AS embedding"
                 + " FROM document_chunks WHERE document_id = ? ORDER BY kind, chunk_index")
         .param(documentId)
-        .query(
-            (rs, n) ->
-                new ChunkRow(
-                    rs.getString("kind"),
-                    rs.getInt("chunk_index"),
-                    rs.getString("content"),
-                    parseVector(rs.getString("embedding"))))
+        .query((rs, n) ->
+            new ChunkRow(
+                rs.getString("kind"),
+                rs.getInt("chunk_index"),
+                rs.getString("content"),
+                parseVector(rs.getString("embedding"))))
         .list();
   }
 

@@ -61,13 +61,12 @@ public class DocumentSearchService {
             .collect(Collectors.toMap(FoundDocument::id, Function.identity()));
     List<DocumentMatch> matches =
         fused.stream()
-            .map(
-                hit -> {
-                  var document = found.get(hit.id());
-                  return document.toMatch(
-                      HybridRanking.chunkSnippet(hit, candidates).orElse(document.headline()),
-                      hit.matchedBy());
-                })
+            .map(hit -> {
+              var document = found.get(hit.id());
+              return document.toMatch(
+                  HybridRanking.chunkSnippet(hit, candidates).orElse(document.headline()),
+                  hit.matchedBy());
+            })
             .toList();
     return new DocumentSearchResult(matches, vector == null);
   }

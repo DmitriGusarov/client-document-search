@@ -67,12 +67,11 @@ class DemoStartupCheckTest {
   private static void start(
       Map<String, Object> properties, ContextConsumer<AssertableApplicationContext> assertions) {
     new ApplicationContextRunner()
-        .withInitializer(
-            context ->
-                context
-                    .getEnvironment()
-                    .getPropertySources()
-                    .addFirst(new MapPropertySource("test", properties)))
+        .withInitializer(context ->
+            context
+                .getEnvironment()
+                .getPropertySources()
+                .addFirst(new MapPropertySource("test", properties)))
         .withUserConfiguration(DemoStartupCheck.class)
         .run(assertions);
   }

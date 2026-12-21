@@ -65,13 +65,12 @@ public class DocumentService {
     List<float[]> vectors = embed(title, chunks);
     List<NewChunk> stored =
         IntStream.range(0, chunks.size())
-            .mapToObj(
-                i ->
-                    new NewChunk(
-                        chunks.get(i).kind().name().toLowerCase(Locale.ROOT),
-                        chunks.get(i).index(),
-                        chunks.get(i).content(),
-                        vectors.get(i)))
+            .mapToObj(i ->
+                new NewChunk(
+                    chunks.get(i).kind().name().toLowerCase(Locale.ROOT),
+                    chunks.get(i).index(),
+                    chunks.get(i).content(),
+                    vectors.get(i)))
             .toList();
     var document =
         enrichment == null

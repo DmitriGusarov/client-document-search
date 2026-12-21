@@ -132,11 +132,10 @@ class SearchHybridTest {
     // "address" and "proof" are both only in the bill's "proof of address" tag.
     assertThat(hits)
         .singleElement()
-        .satisfies(
-            hit -> {
-              assertThat(hit).containsEntry("id", ids.get("Electricity bill March"));
-              assertThat(hit).containsEntry("matched_by", List.of("keyword"));
-            });
+        .satisfies(hit -> {
+          assertThat(hit).containsEntry("id", ids.get("Electricity bill March"));
+          assertThat(hit).containsEntry("matched_by", List.of("keyword"));
+        });
     assertThat(output.getOut())
         .contains(
             FALLBACK_LOG + " FakeOpenAi failure switch: this embedding call fails on purpose.");

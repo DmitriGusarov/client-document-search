@@ -28,7 +28,8 @@ class AccessKeyFilter extends OncePerRequestFilter {
   private static final String PROBLEM =
       """
       {"type":"about:blank","title":"Unauthorized","status":401,\
-      "detail":"A valid X-API-Key header is required."}""";
+      "detail":"A valid X-API-Key header is required."}\
+      """;
 
   private final byte[] key;
 

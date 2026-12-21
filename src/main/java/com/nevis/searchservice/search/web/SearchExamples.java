@@ -37,7 +37,8 @@ final class SearchExamples {
             "keyword"
           ]
         }
-      ]""";
+      ]\
+      """;
 
   static final String ADDRESS_PROOF =
       """
@@ -69,7 +70,8 @@ final class SearchExamples {
             "semantic"
           ]
         }
-      ]""";
+      ]\
+      """;
 
   private SearchExamples() {}
 }

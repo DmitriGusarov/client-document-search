@@ -50,11 +50,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       WebRequest request) {
     List<Map<String, String>> errors =
         exception.getBindingResult().getFieldErrors().stream()
-            .map(
-                error ->
-                    Map.of(
-                        "field", toJsonName(error.getField()),
-                        "message", String.valueOf(error.getDefaultMessage())))
+            .map(error ->
+                Map.of(
+                    "field", toJsonName(error.getField()),
+                    "message", String.valueOf(error.getDefaultMessage())))
             .toList();
     exception.getBody().setProperty("errors", errors);
     return super.handleMethodArgumentNotValid(exception, headers, status, request);

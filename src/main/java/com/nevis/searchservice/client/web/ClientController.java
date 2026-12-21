@@ -46,7 +46,8 @@ class ClientController {
                                     "email": "john.doe@neviswealth.com",
                                     "description": "Prefers calls in the morning.",
                                     "social_links": ["https://www.linkedin.com/in/john-doe"]
-                                  }"""))))
+                                  }\
+                                  """))))
   @ApiResponse(responseCode = "201", description = "The client, with its id.")
   @ApiResponse(
       responseCode = "400",

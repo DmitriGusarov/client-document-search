@@ -82,13 +82,12 @@ class CreateClientTest {
     json.extractingPath("$.social_links").asArray().isEmpty();
     assertThat(rows())
         .singleElement()
-        .satisfies(
-            row -> {
-              assertThat(row.firstName()).isEqualTo("A");
-              assertThat(row.lastName()).isEqualTo("B");
-              assertThat(row.description()).isNull();
-              assertThat(row.socialLinks()).isEmpty();
-            });
+        .satisfies(row -> {
+          assertThat(row.firstName()).isEqualTo("A");
+          assertThat(row.lastName()).isEqualTo("B");
+          assertThat(row.description()).isNull();
+          assertThat(row.socialLinks()).isEmpty();
+        });
   }
 
   @Test
@@ -168,11 +167,10 @@ class CreateClientTest {
     assertProblem(result, HttpStatus.CONFLICT);
     assertThat(rows())
         .singleElement()
-        .satisfies(
-            row -> {
-              assertThat(row.firstName()).isEqualTo("A");
-              assertThat(row.email()).isEqualTo("john.doe@neviswealth.com");
-            });
+        .satisfies(row -> {
+          assertThat(row.firstName()).isEqualTo("A");
+          assertThat(row.email()).isEqualTo("john.doe@neviswealth.com");
+        });
   }
 
   @Test
@@ -220,15 +218,14 @@ class CreateClientTest {
     return jdbc.sql(
             "SELECT id, first_name, last_name, email, description, social_links FROM clients"
                 + " ORDER BY email")
-        .query(
-            (rs, rowNum) ->
-                new Row(
-                    rs.getObject("id", UUID.class),
-                    rs.getString("first_name"),
-                    rs.getString("last_name"),
-                    rs.getString("email"),
-                    rs.getString("description"),
-                    links(rs.getArray("social_links"))))
+        .query((rs, rowNum) ->
+            new Row(
+                rs.getObject("id", UUID.class),
+                rs.getString("first_name"),
+                rs.getString("last_name"),
+                rs.getString("email"),
+                rs.getString("description"),
+                links(rs.getArray("social_links"))))
         .list();
   }
 

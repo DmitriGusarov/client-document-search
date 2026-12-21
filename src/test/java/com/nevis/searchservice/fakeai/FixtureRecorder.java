@@ -50,7 +50,8 @@ public final class FixtureRecorder {
           """
           ERROR: OPENAI_API_KEY is not set.
           WHY:   the recorder calls the real OpenAI models to record their answers.
-          FIX:   export OPENAI_API_KEY in this shell, then run ./gradlew recordFixtures again.""");
+          FIX:   export OPENAI_API_KEY in this shell, then run ./gradlew recordFixtures again.\
+          """);
       System.exit(1);
     }
     var corpus = Corpus.read(Path.of(args[0]));

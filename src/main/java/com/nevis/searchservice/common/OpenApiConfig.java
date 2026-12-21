@@ -49,7 +49,8 @@ class OpenApiConfig {
                     Errors are RFC 9457 problem details.
 
                     When the server is configured with an access key, every request needs the \
-                    `X-API-Key` header: use **Authorize**."""))
+                    `X-API-Key` header: use **Authorize**.\
+                    """))
         .components(
             new Components()
                 .addSecuritySchemes(
@@ -83,15 +84,14 @@ class OpenApiConfig {
     return openApi ->
         openApi.getPaths().values().stream()
             .flatMap(path -> path.readOperations().stream())
-            .forEach(
-                operation ->
-                    operation
-                        .getResponses()
-                        .addApiResponse(
-                            "401",
-                            problemResponse(
-                                "The server has an access key and X-API-Key is missing or"
-                                    + " wrong.")));
+            .forEach(operation ->
+                operation
+                    .getResponses()
+                    .addApiResponse(
+                        "401",
+                        problemResponse(
+                            "The server has an access key and X-API-Key is missing or"
+                                + " wrong.")));
   }
 
   private static ApiResponse problemResponse(String description) {

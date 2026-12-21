@@ -92,13 +92,12 @@ class SearchDocumentsTest {
     var stored =
         jdbc.sql("SELECT client_id, document_type, summary, created_at FROM documents WHERE id = ?")
             .param(UUID.fromString(ids.get("Bank statement April")))
-            .query(
-                (rs, n) ->
-                    List.of(
-                        rs.getString("client_id"),
-                        rs.getString("document_type"),
-                        rs.getString("summary"),
-                        rs.getObject("created_at", OffsetDateTime.class)))
+            .query((rs, n) ->
+                List.of(
+                    rs.getString("client_id"),
+                    rs.getString("document_type"),
+                    rs.getString("summary"),
+                    rs.getObject("created_at", OffsetDateTime.class)))
             .single();
     assertThat(hit.get("type")).isEqualTo("document");
     assertThat(hit.get("id")).isEqualTo(ids.get("Bank statement April"));
@@ -176,10 +175,9 @@ class SearchDocumentsTest {
 
     assertThat(hits)
         .singleElement()
-        .satisfies(
-            hit -> {
-              assertThat(hit).containsEntry("summary", null).containsEntry("document_type", null);
-            });
+        .satisfies(hit -> {
+          assertThat(hit).containsEntry("summary", null).containsEntry("document_type", null);
+        });
   }
 
   @ParameterizedTest(name = "{0} matching documents")

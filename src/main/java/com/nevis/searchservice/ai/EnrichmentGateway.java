@@ -22,7 +22,8 @@ public class EnrichmentGateway {
       "utility bill", "passport" or "bank statement";
       - tags: 3 to 8 short lower-case phrases for what the document can serve as or is about, \
       such as "proof of address", "proof of identity" or "income".
-      Use only what the document says.""";
+      Use only what the document says.\
+      """;
 
   private final ChatClient client;
   private final boolean keyUsable;

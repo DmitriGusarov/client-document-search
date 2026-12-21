@@ -78,11 +78,9 @@ public class ClientRepository {
             LIMIT ?
             """)
         .params(patterns.toArray(String[]::new), limit)
-        .query(
-            (rs, rowNum) ->
-                new ClientMatch(
-                    toClient(rs, rowNum),
-                    List.of((String[]) rs.getArray("matched_fields").getArray())))
+        .query((rs, rowNum) ->
+            new ClientMatch(
+                toClient(rs, rowNum), List.of((String[]) rs.getArray("matched_fields").getArray())))
         .list();
   }
 

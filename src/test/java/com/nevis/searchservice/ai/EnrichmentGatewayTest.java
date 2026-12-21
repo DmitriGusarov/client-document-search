@@ -146,7 +146,8 @@ class EnrichmentGatewayTest {
 
   private static String json(String summary, String type, List<String> tags) {
     return """
-        {"summary": "%s", "documentType": "%s", "tags": [%s]}"""
+    {"summary": "%s", "documentType": "%s", "tags": [%s]}\
+    """
         .formatted(
             summary,
             type,

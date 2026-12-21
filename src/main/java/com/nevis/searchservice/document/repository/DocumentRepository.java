@@ -63,15 +63,14 @@ public class DocumentRepository {
         VALUES (?, ?, ?, ?, ?)
         """,
         chunks.stream()
-            .map(
-                chunk ->
-                    new Object[] {
-                      stored.id(),
-                      chunk.kind(),
-                      chunk.index(),
-                      chunk.content(),
-                      new PGvector(chunk.embedding())
-                    })
+            .map(chunk ->
+                new Object[] {
+                  stored.id(),
+                  chunk.kind(),
+                  chunk.index(),
+                  chunk.content(),
+                  new PGvector(chunk.embedding())
+                })
             .toList());
     return stored;
   }
@@ -115,13 +114,12 @@ public class DocumentRepository {
             LIMIT ?
             """)
         .params(query, query, candidates)
-        .query(
-            (rs, rowNum) ->
-                new NearestChunk(
-                    rs.getObject("document_id", UUID.class),
-                    rs.getString("kind"),
-                    rs.getString("content"),
-                    rs.getDouble("similarity")))
+        .query((rs, rowNum) ->
+            new NearestChunk(
+                rs.getObject("document_id", UUID.class),
+                rs.getString("kind"),
+                rs.getString("content"),
+                rs.getDouble("similarity")))
         .list();
   }
 
@@ -139,16 +137,15 @@ public class DocumentRepository {
             WHERE d.id = ANY (?)
             """)
         .params(q, ids.toArray(UUID[]::new))
-        .query(
-            (rs, rowNum) ->
-                new FoundDocument(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("client_id", UUID.class),
-                    rs.getString("title"),
-                    rs.getString("document_type"),
-                    rs.getString("summary"),
-                    rs.getObject("created_at", OffsetDateTime.class),
-                    rs.getString("headline")))
+        .query((rs, rowNum) ->
+            new FoundDocument(
+                rs.getObject("id", UUID.class),
+                rs.getObject("client_id", UUID.class),
+                rs.getString("title"),
+                rs.getString("document_type"),
+                rs.getString("summary"),
+                rs.getObject("created_at", OffsetDateTime.class),
+                rs.getString("headline")))
         .list();
   }
 

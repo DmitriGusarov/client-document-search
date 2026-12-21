@@ -60,14 +60,12 @@ class FakeOpenAiTest {
     // The gateways turn a RuntimeException into AiUnavailableException, which search answers with
     // keyword-only results and document creation with "no enrichment": a stale recording would
     // then pass silently.
-    assertThatThrownBy(
-            () ->
-                new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test").embed("unrecorded"))
+    assertThatThrownBy(() ->
+            new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test").embed("unrecorded"))
         .isInstanceOf(AssertionError.class);
-    assertThatThrownBy(
-            () ->
-                new EnrichmentGateway(new RecordedChatModel(fake), "test")
-                    .enrich("Unrecorded", "Text."))
+    assertThatThrownBy(() ->
+            new EnrichmentGateway(new RecordedChatModel(fake), "test")
+                .enrich("Unrecorded", "Text."))
         .isInstanceOf(AssertionError.class);
   }
 

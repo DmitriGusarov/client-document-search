@@ -48,7 +48,8 @@ class DocumentController {
                                   {
                                     "title": "Electricity bill March",
                                     "content": "ewz Elektrizitaetswerk der Stadt Zuerich\\nCustomer: John Doe, Seefeldstrasse 42, 8008 Zuerich\\nBilling period: 1 March to 31 March\\nAmount due: CHF 68.40, payable by 30 April."
-                                  }"""))))
+                                  }\
+                                  """))))
   @ApiResponse(
       responseCode = "201",
       description =
