@@ -142,7 +142,7 @@ How to read a search result:
 ## Run it
 
 Needs Docker; `scripts/seed.sh` also needs python3, and the tests a JDK 17
-or later to start Gradle (Gradle downloads JDK 21 itself). Everything runs
+or later to start Gradle (Gradle downloads JDK 21 and runs the build on it). Everything runs
 in compose:
 
 ```bash

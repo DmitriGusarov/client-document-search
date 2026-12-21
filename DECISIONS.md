@@ -4,6 +4,26 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-21: Formatter and Gradle JVM are pinned
+
+- Decision: the Gradle daemon runs on Java 21
+  (`gradle/gradle-daemon-jvm.properties`, written by
+  `./gradlew updateDaemonJvm --jvm-version=21`; Gradle downloads the JDK
+  when the machine has none), and Spotless uses
+  `googleJavaFormat("2.0.0")`.
+- Reason: CI and local formatted differently. Spotless runs
+  google-java-format inside the daemon and, with no version given, picks
+  one by the daemon's JVM: 1.28.0 on Java 17, 2.0.0 on Java 21. The local
+  daemon ran on JDK 17 and CI's on 21, so the first CI run failed
+  `spotlessJavaCheck` on 21 files that passed locally.
+- Rejected alternative, and why: only running `spotlessApply` on JDK 21 by
+  hand: the mismatch would come back the next time the daemon starts on
+  another JDK.
+- Constraint this creates: a formatter upgrade is a deliberate change to
+  the version in `build.gradle.kts`, committed with its reformat; a
+  google-java-format release that needs a newer Java also needs the daemon
+  JVM raised. The Gradle launcher still accepts any JDK 17+.
+
 ## 2026-12-18: Documentation and demo details (F9)
 
 - Decision:

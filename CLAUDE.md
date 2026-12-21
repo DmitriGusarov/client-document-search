@@ -30,8 +30,10 @@ Non-negotiable. Ask the human before doing anything this section forbids.
 
 ## Commands
 
-Prerequisites: a JDK 17+ to run Gradle (it downloads JDK 21 itself) and
-Docker running (Testcontainers and compose).
+Prerequisites: a JDK 17+ to start the Gradle launcher, and Docker running
+(Testcontainers and compose). Gradle downloads JDK 21 and runs its daemon
+and the build on it (`gradle/gradle-daemon-jvm.properties`), so formatting
+matches CI on any machine.
 
 | Purpose | Command |
 | --- | --- |

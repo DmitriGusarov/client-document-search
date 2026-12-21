@@ -23,8 +23,8 @@ echo "==> Working directory: $PWD"
 echo "==> Checking prerequisites"
 command -v java >/dev/null 2>&1 || fail \
   "no java on PATH" \
-  "Gradle needs a JDK 17 or newer to run; it then downloads JDK 21 for the build itself" \
-  "install any JDK 17+ and re-run ./init.sh"
+  "the Gradle launcher needs a JDK 17 or newer; Gradle then downloads JDK 21 and runs its daemon and the build on it (gradle/gradle-daemon-jvm.properties)" \
+  "install a JDK 17 or newer and re-run ./init.sh"
 docker info >/dev/null 2>&1 || fail \
   "Docker is not running" \
   "integration tests start Postgres with pgvector through Testcontainers, and dev uses docker compose" \

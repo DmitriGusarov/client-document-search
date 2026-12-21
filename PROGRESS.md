@@ -5,14 +5,16 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Add the README, a tested OpenAPI document and the seed script".
+- Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: none. Every feature is `passing` except F3-deploy-skeleton
-  and F9-docs-and-demo, both `blocked` on the human's push and EC2 deploy
-  (their notes in `feature_list.json` list what is left).
-- Blockers: CI has not run yet: the GitHub repository exists (public,
-  empty) but nothing is pushed.
+- Active feature: F3-deploy-skeleton, for the CI publish check (V2) only.
+  F9-docs-and-demo is `blocked` on the human's EC2 deploy.
+- Blockers: CI run #1 (50327586842, commit 3a69bc5) failed at
+  `spotlessJavaCheck`, so nothing was published. Cause: Spotless's
+  formatter version depended on the Gradle daemon's JVM (17 here, 21 in
+  CI). This session pinned both and reformatted; the fix still has to be
+  pushed and the CI run checked.
 
 ## Done
 
@@ -46,6 +48,9 @@ session entries can be deleted once their content is in git history.
 
 ## Known issues
 
+- `build.gradle.kts:86` uses the deprecated `by tasks.registering`
+  (Gradle 9.6+ warns; Gradle 10 removes it). Left unchanged on purpose.
+
 - `./gradlew recordFixtures` prints `BUILD SUCCESSFUL` even when an
   enrichment fails; read its output for `Enrichment of ... failed`.
   `FixtureRecorderTest` catches an incomplete file before it is committed.
@@ -62,8 +67,8 @@ session entries can be deleted once their content is in git history.
 
 These need the human, not the agent:
 
-1. Turn on secret scanning with push protection in the GitHub repository
-   (created, empty) and push `main` (CI then runs `check` and `publish`).
+1. Turn on secret scanning with push protection in the GitHub repository,
+   if it is not on yet.
 2. Run Claude Code on your own machine with Docker running; Testcontainers
    fails every integration test without Docker.
 3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
@@ -206,3 +211,18 @@ These need the human, not the agent:
 - Risk or unresolved issue: the README examples are from a local stack;
   ids and dates differ on the demo. The deploy has never run.
 - Next best step: the human's push and deploy, then T10.
+
+### 2026-12-21: F3, CI formatting fix
+
+- Goal: make CI green so `publish` puts the image on GHCR (F3 V2).
+- Completed: CI run #1 failed only at `spotlessJavaCheck` (all tests
+  passed). The local Gradle daemon ran on JDK 17 (`./gradlew --version`:
+  "no Daemon JVM specified, using current Java home"), and Spotless 8.12.0
+  picks google-java-format 1.28.0 there and 2.0.0 on CI's Java 21. The
+  daemon JVM is now pinned to 21 and the formatter to 2.0.0, the 21 files
+  are reformatted, and DECISIONS and the failure log are updated.
+- Verification run and result: `./gradlew check` exit 0, 216 tests; the
+  reformat changes no bytecode or constant (javap over 105 classes).
+- Risk or unresolved issue: the GitHub run after the push is the real
+  check.
+- Next best step: the human approves the push; then V2 evidence.
