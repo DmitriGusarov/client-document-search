@@ -8,13 +8,13 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: F3-deploy-skeleton, for the CI publish check (V2) only.
-  F9-docs-and-demo is `blocked` on the human's EC2 deploy.
-- Blockers: CI run #1 (50327586842, commit 3a69bc5) failed at
-  `spotlessJavaCheck`, so nothing was published. Cause: Spotless's
-  formatter version depended on the Gradle daemon's JVM (17 here, 21 in
-  CI). This session pinned both and reformatted; the fix still has to be
-  pushed and the CI run checked.
+- Active feature: none. F3-deploy-skeleton and F9-docs-and-demo are
+  `blocked` on the human (GHCR package visibility, EC2 deploy, seeding).
+- CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
+  `spotlessJavaCheck` because Spotless's formatter version depended on
+  the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
+  50780720078 (commit 4afda89) passed `check` and `publish`, and
+  `ghcr.io/dmitrigusarov/client-document-search:latest` exists.
 
 ## Done
 
@@ -223,6 +223,10 @@ These need the human, not the agent:
   are reformatted, and DECISIONS and the failure log are updated.
 - Verification run and result: `./gradlew check` exit 0, 216 tests; the
   reformat changes no bytecode or constant (javap over 105 classes).
-- Risk or unresolved issue: the GitHub run after the push is the real
-  check.
-- Next best step: the human approves the push; then V2 evidence.
+  After the push, CI run 50780720078 passed both jobs and published
+  `:latest` and `:4afda89...`; F3 V2 evidence is in `feature_list.json`
+  and F3 is `blocked` again.
+- Risk or unresolved issue: the GHCR package is private until the human
+  makes it public (V11); the EC2 deploy has never run.
+- Next best step: the human's V11 and the deploy (V10, V13), then F9's
+  seeding and T10.
