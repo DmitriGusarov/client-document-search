@@ -85,15 +85,16 @@
         "2026-12-21 run #1 (50327586842, commit 3a69bc5) had failed at spotlessJavaCheck; fixed by pinning the daemon JVM and google-java-format (a3d0999, 9b597da)",
         "2026-12-21 V11: after the human made the package public, an anonymous pull (empty DOCKER_CONFIG) of ghcr.io/dmitrigusarov/client-document-search:latest succeeded (digest sha256:388a42423a13..., linux/amd64, org.opencontainers.image.source label present); the denied-before side was not observed, since the package was already public when checked",
         "2026-12-21 V10: the human deployed per docs/DEPLOY.md and ran ./scripts/e2e.sh against the EC2 demo with the access key: all 10 steps passed, including the request without the key (401)",
-        "2026-12-21 V10, checked from the agent's machine against the EC2 demo: POST /clients with {} and no key 401, GET /search without a key 401, /actuator/health UP, /swagger-ui.html and /v3/api-docs 200; port 5432 not reachable from outside"
+        "2026-12-21 V10, checked from the agent's machine against the EC2 demo: POST /clients with {} and no key 401, GET /search without a key 401, /actuator/health UP, /swagger-ui.html and /v3/api-docs 200; port 5432 not reachable from outside",
+        "2026-12-21 V13 (expectation changed to exactly one inbound rule, 8080 from 0.0.0.0/0): the human reports security group sg-04cc2a95b63f6c994 (search-demo, eu-north-1) has exactly one inbound rule, 8080 from 0.0.0.0/0, and no port 22 rule (access through SSM Session Manager); from the agent's machine ports 22 and 5432 are not reachable and 8080 answers"
       ],
       "notes": [
         "Scope: the CI publish job (linux/amd64 image to GHCR)",
-        "Scope: docs/DEPLOY.md: EC2 t3.small, security group with the app port and SSH from one IP, Docker install, .env, docker compose pull and docker compose up -d --no-build, JVM heap cap",
+        "Scope: docs/DEPLOY.md: EC2 t3.small, security group with the app port only (access through SSM, no SSH; changed 2026-12-21), Docker install by user data, .env, docker compose pull and docker compose up -d --no-build, JVM heap cap",
         "Scope: the deploy itself is a human step",
         "Test first: none; verified by running it",
         "Blocked 2026-12-17, parked by the human: the repository side is done and verified locally (commit de38543; test plan V1, V3-V9, V12, V14, V15 passed).",
-        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public, and V10 after the human deployed. Only V13 remains, the human's: the aws ec2 describe-security-groups output for the instance's group (app port open to all, SSH from one IP, nothing else)."
+        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public, and V10 after the human deployed. V13 passed after its expectation was changed for the SSM deploy (exactly one inbound rule, 8080 from 0.0.0.0/0). Kept blocked on the human's instruction until V10 is confirmed; V10 evidence above is from the e2e.sh run the human sent on 2026-12-21, and the human decides whether it counts."
       ]
     },
     {

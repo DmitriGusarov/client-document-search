@@ -15,7 +15,7 @@ exact steps.
 
 ## Assumptions
 
-- The deploy itself (AWS, SSH, `.env` on the instance) is the human's step.
+- The deploy itself (AWS, the SSM session, `.env` on the instance) is the human's step.
 - The GitHub repository exists, public and empty; the first push is the
   human's.
 
@@ -36,7 +36,7 @@ None is test-first (feature notes: "verified by running it").
 | V9 | the compose commands in `DEPLOY.md` run verbatim locally, including the rollback to a `:<sha>` tag; AWS steps reviewed by reading | P2 | doc | broken instructions on the instance |
 | V11 | anonymous pull (empty `DOCKER_CONFIG`) of the GHCR image: denied before the package is public, works after | P1 | system | EC2 cannot pull without a login |
 | V12 | only `publish` has `packages: write`; no secret other than `GITHUB_TOKEN`; the image holds no `.env` even when one exists in the build context | P1 | static + build | a token or key leaking through CI or the public image |
-| V13 | `DEPLOY.md` opens the app port to all and SSH to one IP; the human sends `aws ec2 describe-security-groups` output after creating it | P1 | doc + human | SSH or 5432 open to the internet |
+| V13 | the security group has exactly one inbound rule, 8080 from 0.0.0.0/0 (no SSH: access is through SSM); `DEPLOY.md` creates it that way, and the human sends the `aws ec2 describe-security-groups` result after creating it. Changed 2026-12-21 from "app port to all and SSH to one IP" when the human moved the deploy to SSM | P1 | doc + human | SSH or 5432 open to the internet |
 | V14 | both services have `restart: unless-stopped`; killing the JVM in the container brings the app back healthy | P2 | runtime | demo down after a crash or instance reboot |
 | V15 | `docker stats` after `e2e.sh`: app plus db well under 2 GB | P2 | runtime | t3.small running out of memory |
 | V10 | after the human deploys: `e2e.sh http://<ec2-ip>:8080 <key>` passes and `POST /clients` without a key prints 401 | P1 | system (demo) | demo not working |

@@ -4,6 +4,25 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-21: Instance access through SSM, no SSH
+
+- Decision: the demo instance has no key pair and no SSH. It is reached
+  through SSM Session Manager (`aws ssm start-session`), with Default Host
+  Management turned on in the account, so the instance needs no instance
+  profile set up by hand. Its security group has exactly one inbound rule,
+  8080 from 0.0.0.0/0. The instance runs in `eu-north-1` (Stockholm), with
+  IMDSv2 required and an Elastic IP; Docker and the clone come from a
+  user-data script at first boot (`docs/DEPLOY.md`). This replaces the SSH
+  parts of "Deploy on one EC2 instance with docker-compose" (deploying
+  "over SSH from the one allowed IP", and "SSH from one IP" in its
+  constraint); the rest of that entry holds.
+- Reason: no inbound admin port, and no key to leak or rotate.
+- Rejected alternative, and why: SSH from one /32: the IP changes, and the
+  key must be kept safe.
+- Constraint this creates: the account must keep Default Host Management
+  on; access needs CloudShell or the AWS CLI with the Session Manager
+  plugin.
+
 ## 2026-12-21: Formatter and Gradle JVM are pinned
 
 - Decision: the Gradle daemon runs on Java 21
