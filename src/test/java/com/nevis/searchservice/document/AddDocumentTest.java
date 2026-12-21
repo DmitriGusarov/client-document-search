@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.jayway.jsonpath.JsonPath;
 import com.nevis.searchservice.TestDatabase;
 import com.nevis.searchservice.TestcontainersConfiguration;
-import com.nevis.searchservice.document.service.DocumentProperties;
 import com.nevis.searchservice.fakeai.Corpus;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
 import com.nevis.searchservice.fakeai.Recordings;
@@ -53,7 +52,6 @@ class AddDocumentTest {
   @Autowired private MockMvcTester mvc;
   @Autowired private JdbcClient jdbc;
   @Autowired private FakeOpenAi openAi;
-  @Autowired private DocumentProperties properties;
 
   private UUID clientId;
 
@@ -119,9 +117,17 @@ class AddDocumentTest {
         .contains("\nType: electricity bill\nTags: utility bill, electricity, proof of address");
   }
 
+  /** The default limit, sent; AddDocumentLimitTest covers the sides of a small limit. */
   @Test
-  void limitsContentTo100000CharactersWhenNothingOverridesTheLimit() {
-    assertThat(properties.maxContentLength()).isEqualTo(100_000);
+  void accepts100000CharactersAndRejects100001WhenNothingOverridesTheLimit() {
+    openAi.useDeterministic();
+    String atLimit = "word ".repeat(20_000);
+
+    assertThat(post(clientId, "At the limit", atLimit)).hasStatus(HttpStatus.CREATED);
+    var over = post(clientId, "Over the limit", atLimit + "x");
+    assertThat(over).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(over).bodyJson().extractingPath("$.detail").asString().contains("100001", "100000");
+    assertThat(TestDatabase.count(jdbc, "documents")).isEqualTo(1);
   }
 
   @Test
@@ -214,6 +220,8 @@ class AddDocumentTest {
     assertThat(result)
         .hasStatus(HttpStatus.BAD_REQUEST)
         .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(openAi.calls()).isZero();
+    assertThat(TestDatabase.count(jdbc, "documents")).isZero();
   }
 
   @Test

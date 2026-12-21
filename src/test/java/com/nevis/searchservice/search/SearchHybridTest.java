@@ -245,6 +245,11 @@ class SearchHybridTest {
                 + " ms.");
   }
 
+  /**
+   * A pin, kept on purpose (docs/TESTING.md): no request tells 50 vector candidates from 49, a
+   * chunk scan of 500 from 50, RRF k 60 from 61 or a 2 s budget from 3 s, and without this test
+   * those four defaults could change unnoticed.
+   */
   @Test
   void bindsTheSearchDefaults() {
     assertThat(properties)

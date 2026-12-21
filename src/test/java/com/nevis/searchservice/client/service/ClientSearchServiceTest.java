@@ -45,4 +45,11 @@ class ClientSearchServiceTest {
     assertThat(ClientSearchService.words("  John \t\t NevisWealth  "))
         .containsExactly("John", "NevisWealth");
   }
+
+  /** The review's finding 15: strip() and the blank check already treat these as spaces. */
+  @Test
+  void splitsOnUnicodeSpacesToo() {
+    assertThat(ClientSearchService.words("\u2003John\u2003\u2009Doe\u3000"))
+        .containsExactly("John", "Doe");
+  }
 }

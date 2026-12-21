@@ -12,11 +12,17 @@ import com.nevis.searchservice.document.NewChunk;
 import com.nevis.searchservice.document.NewDocument;
 import com.nevis.searchservice.document.service.DocumentSearchService;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,6 +43,7 @@ class DocumentRepositoryTest {
   @Autowired private FakeOpenAi openAi;
   @Autowired private JdbcClient jdbc;
   @Autowired private PlatformTransactionManager transactionManager;
+  @Autowired private DataSource dataSource;
 
   @Test
   void leavesNoDocumentRowWhenItsChunksCannotBeWritten() {
@@ -54,17 +61,18 @@ class DocumentRepositoryTest {
     assertThat(TestDatabase.count(jdbc, "documents")).isZero();
   }
 
-  @Test
-  void returnsTheChunksOfTheNearestDocumentsUpToTheCandidateCountNearestFirst() {
+  @ParameterizedTest(name = "{0} documents")
+  @ValueSource(ints = {49, 50, 51})
+  void returnsTheChunksOfTheNearestDocumentsUpToTheCandidateCountNearestFirst(int stored) {
     TestDatabase.empty(jdbc);
     var clientId = TestDatabase.insertClient(jdbc);
-    for (int i = 0; i < 51; i++) {
+    for (int i = 0; i < stored; i++) {
       insertDocument(clientId, "Text " + i, FakeOpenAi.vectorFor("Text " + i));
     }
 
     var nearest = nearestThroughTheIndex(FakeOpenAi.vectorFor("Text 7"), 50);
 
-    assertThat(nearest).hasSize(50);
+    assertThat(nearest).hasSize(Math.min(stored, 50));
     assertThat(nearest).extracting(NearestChunk::documentId).doesNotHaveDuplicates();
     assertThat(nearest.get(0).content()).isEqualTo("Text 7");
     assertThat(nearest.get(0).similarity()).isCloseTo(1.0, within(1e-6));
@@ -117,37 +125,79 @@ class DocumentRepositoryTest {
         .containsExactly(tuple("profile", "Profile"), tuple("content", "Near content"));
   }
 
-  @Test
-  void returnsTheKeywordMatchesUpToTheCandidateCount() {
+  @ParameterizedTest(name = "{0} matching documents")
+  @ValueSource(ints = {49, 50, 51})
+  void returnsTheKeywordMatchesUpToTheCandidateCount(int stored) {
     TestDatabase.empty(jdbc);
     var clientId = TestDatabase.insertClient(jdbc);
-    for (int i = 0; i < 51; i++) {
+    for (int i = 0; i < stored; i++) {
       insertDocument(clientId, "A zeppelin " + i, FakeOpenAi.vectorFor("Text " + i));
     }
 
-    assertThat(repository.keywordRanking("zeppelin", 50)).hasSize(50);
+    assertThat(repository.keywordRanking("zeppelin", 50)).hasSize(Math.min(stored, 50));
   }
 
   @Test
-  void setsEfSearchForTheSearchTransactionOnly() {
+  void ranksKeywordMatchesByRankThenById() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    // Inserted fewest matches first, so neither insertion order nor id order is the rank order.
+    UUID once = insertDocument(clientId, "A zeppelin.", FakeOpenAi.vectorFor("once"));
+    UUID alsoOnce = insertDocument(clientId, "Another zeppelin.", FakeOpenAi.vectorFor("also"));
+    UUID twice =
+        insertDocument(clientId, "A zeppelin, then a zeppelin.", FakeOpenAi.vectorFor("twice"));
+    UUID thrice =
+        insertDocument(
+            clientId, "Zeppelin, zeppelin and zeppelin.", FakeOpenAi.vectorFor("thrice"));
+    List<UUID> tied =
+        once.toString().compareTo(alsoOnce.toString()) < 0
+            ? List.of(once, alsoOnce)
+            : List.of(alsoOnce, once);
+
+    assertThat(repository.keywordRanking("zeppelin", 50))
+        .containsExactly(thrice, twice, tied.get(0), tied.get(1));
+  }
+
+  @Test
+  void setsEfSearchForTheSearchTransactionOnly() throws SQLException {
     TestDatabase.empty(jdbc);
     openAi.useDeterministic();
     var transactions = new TransactionTemplate(transactionManager);
+    int poolSize = dataSource.unwrap(HikariDataSource.class).getMaximumPoolSize();
+    List<Connection> others = new ArrayList<>();
+    try {
+      // The service's read-only repository transaction joins this one, so the setting is visible.
+      // While it holds its connection, every other pooled connection is taken, so the next
+      // transaction can only get this one back.
+      int pid =
+          transactions.execute(status -> {
+            searchService.search("anything");
+            assertThat(show()).isEqualTo("100");
+            takeConnections(others, poolSize - 1);
+            return backendPid();
+          });
 
-    // The service's read-only repository transaction joins this one, so the setting is visible.
-    int pid =
-        transactions.execute(status -> {
-          searchService.search("anything");
-          assertThat(show()).isEqualTo("100");
-          return backendPid();
-        });
-
-    // The same connection afterwards: a session-level setting would still be 100.
-    String after = null;
-    for (int attempt = 0; attempt < 20 && after == null; attempt++) {
-      after = transactions.execute(status -> backendPid() == pid ? show() : null);
+      // The same connection afterwards: a session-level setting would still be 100.
+      transactions.execute(status -> {
+        assertThat(backendPid()).isEqualTo(pid);
+        assertThat(show()).isEqualTo("40");
+        return null;
+      });
+    } finally {
+      for (Connection connection : others) {
+        connection.close();
+      }
     }
-    assertThat(after).isEqualTo("40");
+  }
+
+  private void takeConnections(List<Connection> into, int count) {
+    try {
+      while (into.size() < count) {
+        into.add(dataSource.getConnection());
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   /**
@@ -168,11 +218,13 @@ class DocumentRepositoryTest {
         .id();
   }
 
-  private void insertDocument(UUID clientId, String content, float[] vector) {
+  private UUID insertDocument(UUID clientId, String content, float[] vector) {
     // The document's content too, not a fixed text: the keyword tests search it.
-    repository.insert(
-        new NewDocument(clientId, "Title", content, null, null, List.of()),
-        List.of(new NewChunk("content", 0, content, vector)));
+    return repository
+        .insert(
+            new NewDocument(clientId, "Title", content, null, null, List.of()),
+            List.of(new NewChunk("content", 0, content, vector)))
+        .id();
   }
 
   private String show() {

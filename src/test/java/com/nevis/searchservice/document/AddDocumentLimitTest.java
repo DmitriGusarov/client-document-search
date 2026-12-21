@@ -46,7 +46,7 @@ class AddDocumentLimitTest {
   @ParameterizedTest
   @ValueSource(ints = {49, 50})
   void returns201WhenTheContentIsAtOrUnderTheLimit(int length) {
-    assertThat(post(clientId, "x".repeat(length))).hasStatus(HttpStatus.CREATED);
+    assertStoredWhole(post(clientId, "x".repeat(length)), "x".repeat(length));
   }
 
   @Test
@@ -64,7 +64,7 @@ class AddDocumentLimitTest {
   @Test
   void returns201WhenTheContentIs50EmojiAtALimitOf50() {
     // 50 emoji are 100 UTF-16 units.
-    assertThat(post(clientId, "😀".repeat(50))).hasStatus(HttpStatus.CREATED);
+    assertStoredWhole(post(clientId, "😀".repeat(50)), "😀".repeat(50));
   }
 
   @Test
@@ -73,6 +73,18 @@ class AddDocumentLimitTest {
 
     assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
     assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("51", "50");
+  }
+
+  /** 201, the content returned and stored as sent, not cut to the limit. */
+  private void assertStoredWhole(MvcTestResult result, String content) {
+    assertThat(result).hasStatus(HttpStatus.CREATED);
+    assertThat(result).bodyJson().extractingPath("$.content").isEqualTo(content);
+    assertThat(
+            jdbc.sql("SELECT content FROM documents WHERE client_id = ?")
+                .param(clientId)
+                .query(String.class)
+                .single())
+        .isEqualTo(content);
   }
 
   private MvcTestResult post(UUID client, String content) {

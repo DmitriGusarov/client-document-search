@@ -43,8 +43,9 @@ rows. Each feature that changes the API extends `e2e.sh`.
   and hybrid ranking tests always use recordings, with one exception:
   tests of a candidate count or a grouping rule (how many nearest
   documents a leg keeps, which chunks a document contributes) plant
-  vectors with `FakeOpenAi.near(query, other, weight)`, whose weight sets
-  a known similarity order. Recorded vectors cannot place 25 documents
+  vectors: `FakeOpenAi.near(query, other, weight)`, whose weight sets a
+  known similarity order, or the query's own `FakeOpenAi.vectorFor` on
+  the one document that must be nearest. Recorded vectors cannot place 25 documents
   just inside a limit; these tests check the limit, never relevance.
 - Tests set `spring.ai.openai.api-key=test`, so the gateways reach the fakes.
 - The corpus is `src/test/resources/fixtures/corpus.json`, shared with
@@ -61,9 +62,17 @@ rows. Each feature that changes the API extends `e2e.sh`.
 - Names say the behaviour and the condition, for example
   `returns409WhenEmailDiffersOnlyInLetterCase`.
 - Every limit is tested on both sides: limit - 1, limit, limit + 1.
-- Assert outcomes, not calls. The one exception is "no model call" where the
+- Assert outcomes, not calls. Two exceptions: "no model call" where the
   request flow requires it (before the content-length 400 and the 404, and
-  without a key), because not calling OpenAI is the requirement.
+  without a key), because not calling OpenAI is the requirement; and the
+  prompt `EnrichmentGatewayTest` sees, because the prompt is the gateway's
+  contract with the model and its outcome is only visible in a recording.
+- Configuration defaults are tested through behaviour where a request can
+  show them (a request at the default content limit). The one pin left,
+  `SearchHybridTest.bindsTheSearchDefaults`, stays because without it a
+  mutation run showed four defaults no request distinguishes (vector
+  candidates, chunk scan, RRF k, the query embedding budget) changing
+  with every test green.
 - No redundant tests: each one must be able to catch a defect the others
   miss.
 

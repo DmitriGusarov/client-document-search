@@ -12,12 +12,10 @@ import java.io.UnsupportedEncodingException;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -146,7 +144,7 @@ class SearchDocumentsTest {
   void ranksAWordInTheTitleAboveTheSameWordOnceInTheContent() {
     openAi.useDeterministic();
     var expected =
-        addPairsUntilIdOrderDiffers(
+        addPairWithIdOrderReversed(
             TestDatabase.insertClient(jdbc), "Zeppelin note", "Plain text.", "A zeppelin.");
 
     assertThat(documentIds(search("zeppelin"))).containsExactlyElementsOf(expected);
@@ -156,7 +154,7 @@ class SearchDocumentsTest {
   void ranksMoreMatchesAboveFewerInTheSameField() {
     openAi.useDeterministic();
     var expected =
-        addPairsUntilIdOrderDiffers(
+        addPairWithIdOrderReversed(
             TestDatabase.insertClient(jdbc),
             "Plain note",
             "A zeppelin and another zeppelin.",
@@ -218,23 +216,36 @@ class SearchDocumentsTest {
   }
 
   /**
-   * Adds pairs of documents: one with {@code higherTitle} and {@code higherContent}, which should
-   * rank higher, and one titled "Plain note" with {@code lowerContent}. It stops once some lower
-   * document has an id below some higher one, so that an order by id alone would differ from the
-   * expected order: after k pairs the chance of going on is 1 / C(2k, k), and 10 pairs stay within
-   * the cap of 20. Returns the expected order: the higher documents, then the lower ones, each by
-   * id.
+   * Adds two documents: one with {@code higherTitle} and {@code higherContent}, which should rank
+   * higher, and one titled "Plain note" with {@code lowerContent}. Their ids are then fixed so the
+   * lower one has the smaller id, so an order by id alone would differ from the expected order.
+   * Returns the expected order.
    */
-  private List<String> addPairsUntilIdOrderDiffers(
+  private List<String> addPairWithIdOrderReversed(
       UUID clientId, String higherTitle, String higherContent, String lowerContent) {
-    List<String> higher = new ArrayList<>();
-    List<String> lower = new ArrayList<>();
-    do {
-      higher.add(addDocument(clientId, higherTitle, higherContent));
-      lower.add(addDocument(clientId, "Plain note", lowerContent));
-    } while (Collections.min(lower).compareTo(Collections.max(higher)) > 0 && higher.size() < 10);
-    assertThat(Collections.min(lower)).isLessThan(Collections.max(higher));
-    return Stream.concat(higher.stream().sorted(), lower.stream().sorted()).toList();
+    String higher = addDocument(clientId, higherTitle, higherContent);
+    String lower = addDocument(clientId, "Plain note", lowerContent);
+    return List.of(
+        changeId(higher, "ffffffff-0000-0000-0000-000000000000"),
+        changeId(lower, "00000000-0000-0000-0000-000000000001"));
+  }
+
+  /** Moves a stored document and its chunks to a new id. */
+  private String changeId(String id, String newId) {
+    for (String statement :
+        List.of(
+            // A copy of the row with only the id replaced, whatever the columns are.
+            "INSERT INTO documents SELECT (jsonb_populate_record(d,"
+                + " jsonb_build_object('id', CAST(:new AS uuid)))).* FROM documents d"
+                + " WHERE d.id = :old",
+            "UPDATE document_chunks SET document_id = :new WHERE document_id = :old",
+            "DELETE FROM documents WHERE id = :old")) {
+      jdbc.sql(statement)
+          .param("old", UUID.fromString(id))
+          .param("new", UUID.fromString(newId))
+          .update();
+    }
+    return newId;
   }
 
   /**
