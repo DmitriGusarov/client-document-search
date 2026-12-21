@@ -283,7 +283,7 @@
         "the init acceptance checklist (harness-rules playbooks/init-new-repo.md) on a fresh clone",
         "git log -p --all | grep -nE 'sk-[A-Za-z0-9_-]{20,}' finds nothing (no secret in the git history)"
       ],
-      "state": "blocked",
+      "state": "passing",
       "evidence": [
         "2026-12-21 E1: the human ran ./scripts/seed.sh against the EC2 demo: 2 clients and 5 documents added, 0 already there; then ./scripts/e2e.sh against it: all 10 steps passed",
         "2026-12-21 git log -p --all | grep -cE 'sk-[A-Za-z0-9_-]{20,}': 0 (commit cd3bde5)"
@@ -299,7 +299,8 @@
         "Scope: the final deploy and seeding are human steps",
         "Test first: none; verified by running",
         "Blocked 2026-12-18 on the human's deploy: the repository side is done and verified locally (commit 543c417). Passed: ./gradlew check with 216 tests; init.sh on a fresh clone exit 0; the acceptance checklist (a fresh agent answered what, how organized, how to run, verify and what next from the repo alone); git log -p --all finds no sk- key and .env was never tracked; README curls and seed.sh ran against a local stack (with and without the access key and the OpenAI key, re-run skips every client); e2e.sh passed 9 steps on the rebuilt compose stack; 3 OpenAPI mutations caught; JaCoCo 100% on common and search.web; audit in docs/qa/audit-report-F9.md. Waiting on the human: deploy per docs/DEPLOY.md, scripts/seed.sh and ./scripts/e2e.sh against the EC2 address (E1), after F3.",
-        "2026-12-21: E1 passed (deploy, seed and e2e.sh on the EC2 demo). Still open: the README shows the demo as http://<demo-ip>:8080; the human decides whether the real address goes into the public README or only into the submission."
+        "2026-12-21: E1 passed (deploy, seed and e2e.sh on the EC2 demo). Still open: the README shows the demo as http://<demo-ip>:8080; the human decides whether the real address goes into the public README or only into the submission.",
+        "2026-12-21: the human decided the address stays out of the README (the instance is stopped after the review, so a hard-coded IP would become a dead link); the README now says the demo URL and the access key are sent with the submission. With that, every F9 verification has passed and F9 is passing."
       ]
     },
     {

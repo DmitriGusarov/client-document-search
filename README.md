@@ -181,11 +181,11 @@ endpoint behaviour, ArchUnit layer rules. See `docs/TESTING.md`.
 
 ## Demo
 
-`http://<demo-ip>:8080/swagger-ui.html`, seeded with `scripts/seed.sh`. The
-address and the access key are sent with the submission, never committed.
-In Swagger UI, press **Authorize** and paste the key; with curl, add
-`-H 'X-API-Key: <key>'`. To run the golden journey against it:
-`./scripts/e2e.sh http://<demo-ip>:8080 <key>`.
+The demo URL and the access key are sent with the submission. The demo is
+seeded with `scripts/seed.sh`, and Swagger UI is at
+`<demo-url>/swagger-ui.html`. In Swagger UI, press **Authorize** and paste
+the key; with curl, add `-H 'X-API-Key: <key>'`. To run the golden journey
+against it: `./scripts/e2e.sh <demo-url> <key>`.
 
 The demo is plain HTTP on one EC2 instance, as no domain is available for a
 TLS certificate: the key travels in clear text. It is a demo-only key over
