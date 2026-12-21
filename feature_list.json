@@ -341,8 +341,17 @@
         "the compose stack with SPRING_AI_OPENAI_BASE_URL pointing at an unreachable address: the time of a search and of a document upload, measured",
         "./scripts/e2e.sh http://localhost:8080 against the compose stack"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-21 ./gradlew check: exit 0, 250 tests, 0 failed",
+        "2026-12-21 test first: 17 new tests failed for the right reason before the change (500 from Postgres for NUL, 201 over the limits, no fallback within the budget, no 500 problem detail)",
+        "2026-12-21 SearchHybridTest: with the query embedding stalled for 10 s, the search returns keyword-only between 2 s and 8 s and the stalled call is interrupted",
+        "2026-12-21 compose stack on port 18080 with SPRING_AI_OPENAI_BASE_URL=http://10.255.255.1: search 200 keyword-only in 1.98 s (review: 221 s); document upload 503 in 37.2 s, nothing stored (review: 443 s); NUL in POST /clients and in q 400 problem+json; q of 501 characters 400",
+        "2026-12-21 ./scripts/e2e.sh http://localhost:18080 on the same stack with the real key: all 9 steps passed",
+        "2026-12-21 mutation check in scratchpad copies: 14 of 14 caught (NUL pattern, catch-all removed or leaking, any integrity error as 409, title 301, q 499, no budget, Error wrapped, interrupt flag dropped, first name 101, 21 links, email 253, cancel without interrupt, email without the NUL constraint)",
+        "2026-12-21 qa-pilot audit (docs/qa/audit-report-F10.md): 2 Important and 6 Worth-fixing findings fixed over two rounds, none dropped",
+        "2026-12-21 JaCoCo: the new code fully covered except the default branch of the cause switch in EmbeddingGateway, which embed(List) cannot reach (it throws only unchecked exceptions)"
+      ],
       "notes": [
         "From docs/review/2026-12-21.md: findings 1, 3, 7a and 10",
         "Scope: timeouts and retries for the OpenAI chat and embedding clients; a time budget for the query embedding with the keyword-only fallback after it; the values in DECISIONS.md",

@@ -8,7 +8,8 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: none. Every feature through F9 is `passing`. The EC2
+- Active feature: none. Every feature through F10 is `passing`; F11 and
+  F12 (review fixes the human chose) are next. The EC2
   demo (eu-north-1, reached through SSM, no SSH) is deployed, seeded and
   passes `e2e.sh`.
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
@@ -42,6 +43,9 @@ session entries can be deleted once their content is in git history.
 - [x] F3-deploy-skeleton: CI publishes the image to GHCR, the package is
       public, the demo runs on EC2 behind the access key, reached through
       SSM (evidence in `feature_list.json`)
+- [x] T10-independent-review: `docs/review/2026-12-21.md`, 15 findings
+- [x] F10-api-hardening: OpenAI time limits, NUL and length limits, the
+      catch-all 500 (evidence in `feature_list.json`)
 
 ## In progress
 
@@ -58,10 +62,11 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. T10, the independent review, in a fresh session; fixes in the session
-   after it.
-2. Pace to the deadline (submit by 2026-12-23): review (T10) and fixes on
-   12-22; submission on 12-23.
+1. F11-search-quality (client relevance and paging, per-document semantic
+   candidates, e2e.sh, README, threshold limits; the human records one
+   corpus document), then F12-test-and-architecture-gaps.
+2. Pace to the deadline (submit by 2026-12-23): F11 and F12 on 12-22;
+   submission on 12-23.
 
 ## Human to-dos
 
@@ -233,3 +238,16 @@ These need the human, not the agent:
 - Then: the human confirmed V10; F3 is `passing`, and the old deploy
   decision is marked as partly superseded.
 - Next best step: T10, the independent review.
+
+### 2026-12-21: review triage and F10-api-hardening
+
+- Goal: act on the independent review (docs/review/2026-12-21.md).
+- Completed: T10 marked passing; the human chose findings for F10
+  (findings 1, 3, 7a, 10), F11 (2, 4, 5, 6, 9, 11a) and F12 (8, 11b-e, 14,
+  15), with pagination for client search and no cross-domain web calls;
+  findings 12 and 13 are out. F10 done: time limits on OpenAI calls, NUL
+  and length limits, a catch-all 500, two DECISIONS entries.
+- Verification run and result: see F10 evidence in `feature_list.json`.
+- Risk or unresolved issue: the demo runs the old image until the human
+  redeploys after the push.
+- Next best step: F11-search-quality.
