@@ -230,22 +230,8 @@ class SearchDocumentsTest {
         changeId(lower, "00000000-0000-0000-0000-000000000001"));
   }
 
-  /** Moves a stored document and its chunks to a new id. */
   private String changeId(String id, String newId) {
-    for (String statement :
-        List.of(
-            // A copy of the row with only the id replaced, whatever the columns are.
-            "INSERT INTO documents SELECT (jsonb_populate_record(d,"
-                + " jsonb_build_object('id', CAST(:new AS uuid)))).* FROM documents d"
-                + " WHERE d.id = :old",
-            "UPDATE document_chunks SET document_id = :new WHERE document_id = :old",
-            "DELETE FROM documents WHERE id = :old")) {
-      jdbc.sql(statement)
-          .param("old", UUID.fromString(id))
-          .param("new", UUID.fromString(newId))
-          .update();
-    }
-    return newId;
+    return TestDatabase.moveDocument(jdbc, UUID.fromString(id), UUID.fromString(newId)).toString();
   }
 
   /**

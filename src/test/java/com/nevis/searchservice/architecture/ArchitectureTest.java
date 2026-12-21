@@ -25,6 +25,9 @@ class ArchitectureTest {
 
   private static final String[] DOMAINS = {"client", "document", "search"};
 
+  /** The domains that own tables; search reads through the other two. */
+  private static final String[] DOMAINS_WITH_TABLES = {"client", "document"};
+
   /** Spring's JDBC support and the JDK's own, so no interface or DataSource slips past. */
   private static final String[] JDBC_PACKAGES = {
     "org.springframework.jdbc..", "java.sql..", "javax.sql.."
@@ -193,7 +196,7 @@ class ArchitectureTest {
 
   private static ArchRule ownServiceOnly() {
     CompositeArchRule rule = null;
-    for (String domain : DOMAINS) {
+    for (String domain : DOMAINS_WITH_TABLES) {
       ArchRule domainRule =
           classes()
               .that()

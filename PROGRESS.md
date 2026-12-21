@@ -5,11 +5,12 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Mark F11-search-quality passing with its evidence".
+- Latest verified commit: "Mark F12-test-and-architecture-gaps passing with its evidence".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 281 tests). Needs Docker running for Testcontainers.
-- Active feature: none. Every feature through F11 is `passing`; F12
-  (the last review fixes the human chose) is next. The EC2 demo
+  feature-list validator, 289 tests). Needs Docker running for Testcontainers.
+- Active feature: none. Every feature through F12 is `passing`; the
+  review fixes the human chose are done (findings 12 and 13 left out by
+  choice). The EC2 demo
   (eu-north-1, reached through SSM, no SSH) runs the code from before F10:
   it needs a push, a redeploy and a re-seed (the corpus has a new
   document).
@@ -50,6 +51,9 @@ session entries can be deleted once their content is in git history.
 - [x] F11-search-quality: ranked and paged clients, per-document semantic
       candidates, the utility-bill example, README and Swagger examples
       from one run (evidence in `feature_list.json`)
+- [x] F12-test-and-architecture-gaps: ArchUnit by package, web calls only
+      its own service, limits on both sides, fixed ids in order tests,
+      production leftovers (evidence in `feature_list.json`)
 
 ## In progress
 
@@ -66,15 +70,12 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. F12-test-and-architecture-gaps (ArchUnit by package and web calling
-   only its own service, the remaining test gaps, config tests,
-   production leftovers).
-2. The human pushes and redeploys the demo. `seed.sh` skips a client that
+1. The human pushes and redeploys the demo. `seed.sh` skips a client that
    already exists together with its documents, so on the seeded demo the
    new corpus document "Utility bill Q1" is added by hand: one
    `POST /clients/{Marco Bianchi's id}/documents` with its title and
    content from `corpus.json`.
-3. Submit by 2026-12-23.
+2. Submit by 2026-12-23.
 
 ## Human to-dos
 
@@ -92,6 +93,17 @@ These need the human, not the agent:
    key. The key never goes into the repo.
 
 ## Session log
+
+### 2026-12-21: F12-test-and-architecture-gaps
+
+- Goal: review findings 8, 11b-e, 14 and 15.
+- Completed: three ArchUnit rules (JDBC by package, plain domain
+  records, web uses only its own service), the test gaps, the chunk-kind
+  constants and Unicode splitting.
+- Verification run and result: see F12 evidence in `feature_list.json`.
+- Risk or unresolved issue: `bindsTheSearchDefaults` kept against the
+  review's advice, with the mutation evidence in TESTING.md.
+- Next best step: push, redeploy the demo, submit.
 
 ### 2026-12-21: F11-search-quality
 

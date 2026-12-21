@@ -406,8 +406,17 @@
         "each of the review's four surviving architecture mutations now fails ArchitectureTest",
         "qa-pilot audit of the changed tests"
       ],
-      "state": "active",
-      "evidence": [],
+      "state": "passing",
+      "evidence": [
+        "2026-12-21 ./gradlew check: exit 0, 289 tests, 0 failed",
+        "2026-12-21 ArchitectureTest: the review's four surviving probes (JdbcOperations and DataSource in a service, ResultSet in NewClient, ClientService in DocumentController) and a Spring type in Document each fail it, run in a scratchpad copy",
+        "2026-12-21 archRule.failOnEmptyShould=true: it exposed the empty search.repository part of repositoriesOnlyFromOwnService, now limited to the domains with tables",
+        "2026-12-21 mutation check in scratchpad copies: ef_search session-wide, keyword order by id, reversed id tie-break, one vector candidate fewer, ASCII-only splitting: 5 of 5 caught",
+        "2026-12-21 finding 14: bindsTheSearchDefaults kept, because with it removed 4 of 8 defaults (vector candidates 49, chunk scan 50, RRF k 61, budget 3 s) changed with every test green; the 100,000-character default is now sent as requests at 100,000 and 100,001",
+        "2026-12-21 finding 15: DIMENSIONS stays public, since FixtureRecorder in another package uses it (the review's 'used only in its class' was wrong); DocumentMatch from the repository left as is (the review said 'consider')",
+        "2026-12-21 compose stack on port 18080, fresh database: scripts/seed.sh and ./scripts/e2e.sh passed; address proof snippets come from content chunks with the kind bound as a parameter",
+        "2026-12-21 qa-pilot audit (docs/qa/audit-report-F12.md): 1 Important and 1 Worth-fixing finding fixed"
+      ],
       "notes": [
         "From docs/review/2026-12-21.md: findings 8, 11b-11e, 14 and 15",
         "Scope: the human decided a web layer calls only its own domain's service; ARCHITECTURE.md and a rule say so",

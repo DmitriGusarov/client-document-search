@@ -141,21 +141,24 @@ class DocumentRepositoryTest {
   void ranksKeywordMatchesByRankThenById() {
     TestDatabase.empty(jdbc);
     var clientId = TestDatabase.insertClient(jdbc);
-    // Inserted fewest matches first, so neither insertion order nor id order is the rank order.
-    UUID once = insertDocument(clientId, "A zeppelin.", FakeOpenAi.vectorFor("once"));
-    UUID alsoOnce = insertDocument(clientId, "Another zeppelin.", FakeOpenAi.vectorFor("also"));
+    // Inserted fewest matches first, and ids fixed in the reverse of rank order, so neither
+    // insertion order nor id order alone is the rank order.
+    UUID alsoOnce =
+        moved(insertDocument(clientId, "Another zeppelin.", FakeOpenAi.vectorFor("also")), 1);
+    UUID once = moved(insertDocument(clientId, "A zeppelin.", FakeOpenAi.vectorFor("once")), 2);
     UUID twice =
-        insertDocument(clientId, "A zeppelin, then a zeppelin.", FakeOpenAi.vectorFor("twice"));
+        moved(
+            insertDocument(clientId, "A zeppelin, then a zeppelin.", FakeOpenAi.vectorFor("twice")),
+            3);
     UUID thrice =
-        insertDocument(
-            clientId, "Zeppelin, zeppelin and zeppelin.", FakeOpenAi.vectorFor("thrice"));
-    List<UUID> tied =
-        once.toString().compareTo(alsoOnce.toString()) < 0
-            ? List.of(once, alsoOnce)
-            : List.of(alsoOnce, once);
+        moved(
+            insertDocument(
+                clientId, "Zeppelin, zeppelin and zeppelin.", FakeOpenAi.vectorFor("thrice")),
+            4);
 
+    // The two single matches tie on rank and fall back to id order.
     assertThat(repository.keywordRanking("zeppelin", 50))
-        .containsExactly(thrice, twice, tied.get(0), tied.get(1));
+        .containsExactly(thrice, twice, alsoOnce, once);
   }
 
   @Test
@@ -210,6 +213,11 @@ class DocumentRepositoryTest {
           jdbc.sql("SET LOCAL enable_seqscan = off").update();
           return repository.nearestChunks(query, documents, 500, 100);
         });
+  }
+
+  /** Moves the document to the id 00000000-0000-0000-0000-00000000000n. */
+  private UUID moved(UUID id, int n) {
+    return TestDatabase.moveDocument(jdbc, id, new UUID(0, n));
   }
 
   private UUID insert(UUID clientId, List<NewChunk> chunks) {
