@@ -63,7 +63,7 @@ tasks.withType<Test> {
 spotless {
 	java {
 		target("src/**/*.java")
-		googleJavaFormat()
+		googleJavaFormat("2.0.0")
 		removeUnusedImports()
 	}
 }
