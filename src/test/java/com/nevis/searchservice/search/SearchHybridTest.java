@@ -97,17 +97,42 @@ class SearchHybridTest {
 
     assertThat(result).hasStatus(HttpStatus.OK).doesNotContainHeader("X-Search-Mode");
     List<Map<String, Object>> hits = documentHits(result);
-    // The bank statement is found by meaning alone; the passport, contract and review are under
-    // the similarity threshold (scores in DECISIONS.md, F8).
-    assertThat(hits)
+    // The bills are also found by their "proof of address" tag; the bank statement by meaning
+    // alone; the passport, contract and review are under the similarity threshold (scores in
+    // DECISIONS.md, F8). The keyword leg ranks the bills' identical tag match by id, so their fused
+    // order depends on their random ids and is not asserted.
+    assertThat(hits.subList(0, 2))
         .extracting(hit -> hit.get("id"), hit -> hit.get("matched_by"))
-        .containsExactly(
+        .containsExactlyInAnyOrder(
             tuple(ids.get("Electricity bill March"), List.of("semantic", "keyword")),
-            tuple(ids.get("Bank statement April"), List.of("semantic")));
+            tuple(ids.get("Utility bill Q1"), List.of("semantic", "keyword")));
+    assertThat(hits.subList(2, hits.size()))
+        .extracting(hit -> hit.get("id"), hit -> hit.get("matched_by"))
+        .containsExactly(tuple(ids.get("Bank statement April"), List.of("semantic")));
     // Each document's content chunk, not the profile chunk with its tags, and not a headline,
     // which would cut the text short.
-    assertThat(hits.get(0).get("snippet")).isEqualTo(contentChunk("Electricity bill March"));
-    assertThat(hits.get(1).get("snippet")).isEqualTo(contentChunk("Bank statement April"));
+    for (var hit : hits) {
+      assertThat(hit.get("snippet")).isEqualTo(contentChunk(titleOf(hit.get("id"))));
+    }
+  }
+
+  /**
+   * The brief's example as written: "address proof" finds a document that calls itself a utility
+   * bill. Its text shares no word with the query, so the semantic leg must find it.
+   */
+  @Test
+  void findsADocumentThatSaysUtilityBillByMeaningForAddressProof() throws IOException {
+    addTheCorpus();
+    var result = search("address proof");
+
+    assertThat(result).hasStatus(HttpStatus.OK).doesNotContainHeader("X-Search-Mode");
+    assertThat(documentHits(result))
+        .filteredOn(hit -> ids.get("Utility bill Q1").equals(hit.get("id")))
+        .singleElement()
+        .satisfies(hit -> {
+          assertThat((List<?>) hit.get("matched_by")).first().isEqualTo("semantic");
+          assertThat(hit.get("snippet")).isEqualTo(contentChunk("Utility bill Q1"));
+        });
   }
 
   @ParameterizedTest(name = "q = {0}")
@@ -130,13 +155,12 @@ class SearchHybridTest {
 
     assertThat(result).hasStatus(HttpStatus.OK).hasHeader("X-Search-Mode", "keyword-only");
     List<Map<String, Object>> hits = documentHits(result);
-    // "address" and "proof" are both only in the bill's "proof of address" tag.
+    // "address" and "proof" are both only in the bills' "proof of address" tag.
     assertThat(hits)
-        .singleElement()
-        .satisfies(hit -> {
-          assertThat(hit).containsEntry("id", ids.get("Electricity bill March"));
-          assertThat(hit).containsEntry("matched_by", List.of("keyword"));
-        });
+        .extracting(hit -> hit.get("id"), hit -> hit.get("matched_by"))
+        .containsExactlyInAnyOrder(
+            tuple(ids.get("Electricity bill March"), List.of("keyword")),
+            tuple(ids.get("Utility bill Q1"), List.of("keyword")));
     assertThat(output.getOut())
         .contains(
             FALLBACK_LOG + " FakeOpenAi failure switch: this embedding call fails on purpose.");
@@ -209,7 +233,7 @@ class SearchHybridTest {
     assertThat(result).hasStatus(HttpStatus.OK).hasHeader("X-Search-Mode", "keyword-only");
     assertThat(documentHits(result))
         .extracting(hit -> hit.get("matched_by"))
-        .containsExactly(List.of("keyword"));
+        .containsExactly(List.of("keyword"), List.of("keyword"));
     // Waited the budget, not the stall; the bound leaves room for the rest of the request.
     assertThat(took).isBetween(budget, stall.minus(budget));
     assertThat(openAi.awaitInterruptedStall(Duration.ofSeconds(1))).isTrue();
@@ -248,6 +272,14 @@ class SearchHybridTest {
             new NewDocument(clientId, "Plain note", "A zeppelin.", null, null, List.of()),
             List.of(new NewChunk("content", 0, "A zeppelin.", vector)))
         .id();
+  }
+
+  private String titleOf(Object id) {
+    return ids.entrySet().stream()
+        .filter(entry -> entry.getValue().equals(id))
+        .map(Map.Entry::getKey)
+        .findFirst()
+        .orElseThrow();
   }
 
   private String contentChunk(String title) {

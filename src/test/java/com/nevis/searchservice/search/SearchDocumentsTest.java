@@ -126,9 +126,9 @@ class SearchDocumentsTest {
   @Test
   void findsADocumentByWordsThatAppearOnlyInItsTags() throws IOException {
     addTheCorpus();
-    // "proof of address" is one of the bill's recorded tags and appears in no document text.
+    // "proof of address" is one of both bills' recorded tags and appears in no document text.
     assertThat(documentIds(search("proof of address")))
-        .containsExactly(ids.get("Electricity bill March"));
+        .containsExactlyInAnyOrder(ids.get("Electricity bill March"), ids.get("Utility bill Q1"));
   }
 
   @Test
