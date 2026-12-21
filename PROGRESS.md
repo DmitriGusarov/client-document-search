@@ -8,10 +8,9 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Apply google-java-format 2.0.0 to the sources".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
-- Active feature: none. The EC2 demo (eu-north-1, reached through SSM, no
-  SSH) is deployed, seeded and passes `e2e.sh`. F9 is `passing`. F3 is
-  `blocked` on the human's instruction until V10 is confirmed; V13 passed
-  with its new expectation (one inbound rule, 8080 from 0.0.0.0/0).
+- Active feature: none. Every feature through F9 is `passing`. The EC2
+  demo (eu-north-1, reached through SSM, no SSH) is deployed, seeded and
+  passes `e2e.sh`.
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
   `spotlessJavaCheck` because Spotless's formatter version depended on
   the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
@@ -40,12 +39,13 @@ session entries can be deleted once their content is in git history.
       the committed recordings (gpt-6-luna, text-embedding-3-small)
 - [x] F9-docs-and-demo: README, OpenAPI, seed.sh; the EC2 demo seeded and
       `e2e.sh` passing there (evidence in `feature_list.json`)
+- [x] F3-deploy-skeleton: CI publishes the image to GHCR, the package is
+      public, the demo runs on EC2 behind the access key, reached through
+      SSM (evidence in `feature_list.json`)
 
 ## In progress
 
-- [ ] F3-deploy-skeleton (`blocked`): CI green and publishing (V2), image
-      public (V11), demo deployed through SSM (V13 passed); waits on the
-      human's confirmation of V10
+- none
 
 ## Known issues
 
@@ -73,8 +73,7 @@ These need the human, not the agent:
 2. Run Claude Code on your own machine with Docker running; Testcontainers
    fails every integration test without Docker.
 3. Run `./gradlew recordFixtures` with your OpenAI key when asked (F4, F8).
-4. Confirm F3 V10 (the e2e.sh run already recorded, or a new one), so F3
-   can be `passing`. Put the demo URL only into the Ashby submission.
+4. Put the demo URL only into the Ashby submission.
 5. Set a spending limit in the OpenAI account.
 6. Approve every `git push` when Claude Code asks.
 7. Submit through the Ashby link: the repo URL, the demo URL and the access
@@ -232,4 +231,6 @@ These need the human, not the agent:
 - Then: the human reported the SSM deploy in eu-north-1 (no SSH); DEPLOY.md,
   V13 and DECISIONS.md were updated to match, V13 recorded, the README
   points to the submission for the demo URL, and F9 is `passing`.
-- Next best step: the human confirms F3 V10, then T10.
+- Then: the human confirmed V10; F3 is `passing`, and the old deploy
+  decision is marked as partly superseded.
+- Next best step: T10, the independent review.

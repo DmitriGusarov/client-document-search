@@ -543,7 +543,11 @@ instead of rewriting it.
   `app.security.access-key` is set, and the `demo` profile refuses to start
   without it.
 
-## 2026-12-17: Deploy on one EC2 instance with docker-compose
+## 2026-12-17: Deploy on one EC2 instance with docker-compose (partly superseded)
+
+Superseded in part by "Instance access through SSM, no SSH" (2026-12-21):
+the instance has no SSH, so deploying "over SSH from the one allowed IP"
+and "SSH from one IP" in the constraint no longer hold. The rest stands.
 
 - Decision: the demo runs on a single EC2 t3.small instance (x86, 2 GB RAM)
   with docker-compose: the app image plus Postgres with pgvector in a

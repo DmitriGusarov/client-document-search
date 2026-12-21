@@ -79,7 +79,7 @@
         "after the human deploys: ./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>",
         "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://<ec2-ip>:8080/clients -H 'Content-Type: application/json' -d '{}' prints 401"
       ],
-      "state": "blocked",
+      "state": "passing",
       "evidence": [
         "2026-12-21 V2: CI run 50780720078 on main (commit 4afda89): check and publish both succeeded; image pushed as ghcr.io/dmitrigusarov/client-document-search:latest and :4afda89430dafb7007fbbc44d11706a837de6567 (linux/amd64, manifest sha256:e968289039e0...)",
         "2026-12-21 run #1 (50327586842, commit 3a69bc5) had failed at spotlessJavaCheck; fixed by pinning the daemon JVM and google-java-format (a3d0999, 9b597da)",
@@ -94,7 +94,8 @@
         "Scope: the deploy itself is a human step",
         "Test first: none; verified by running it",
         "Blocked 2026-12-17, parked by the human: the repository side is done and verified locally (commit de38543; test plan V1, V3-V9, V12, V14, V15 passed).",
-        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public, and V10 after the human deployed. V13 passed after its expectation was changed for the SSM deploy (exactly one inbound rule, 8080 from 0.0.0.0/0). Kept blocked on the human's instruction until V10 is confirmed; V10 evidence above is from the e2e.sh run the human sent on 2026-12-21, and the human decides whether it counts."
+        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public, and V10 after the human deployed. V13 passed after its expectation was changed for the SSM deploy (exactly one inbound rule, 8080 from 0.0.0.0/0). Kept blocked on the human's instruction until V10 is confirmed; V10 evidence above is from the e2e.sh run the human sent on 2026-12-21, and the human decides whether it counts.",
+        "2026-12-21: the human confirmed that run as V10. Every verification has passed (V1-V15), and F3 is passing."
       ]
     },
     {
