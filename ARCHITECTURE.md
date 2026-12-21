@@ -74,7 +74,8 @@ Arrows between boxes point to what is used. Every domain may also use
 Inside each domain dependencies point one way: `web -> service -> repository`.
 
 - `web`: controllers, request and response DTOs, bean validation. No business
-  logic, no SQL.
+  logic, no SQL. Calls only its own domain's service; that service reaches
+  other domains.
 - `service`: application logic and orchestration. Calls its own repository,
   other domains' services, and `ai`.
 - `repository`: SQL through Spring's JDBC APIs. The only place that may open
@@ -82,7 +83,8 @@ Inside each domain dependencies point one way: `web -> service -> repository`.
 - Domain records (immutable values such as `Client`, `Document`,
   `ClientMatch`, `DocumentMatch`, `ClientHit`) live in the domain's root
   package, outside the layers. Every layer of the domain may use them, and
-  other domains may use them through the services that return them.
+  other domains may use them through the services that return them. They
+  hold JDK types only: no Spring and no JDBC types.
 
 Between domains the direction is `search -> document -> client`, through
 services only. `ai` and `common` are leaves: domains use them, they use no
@@ -108,7 +110,9 @@ the rule exists and how to fix it.
 | `common` and `ai` depend on no domain | `ArchitectureTest.leavesDependOnNoDomain` |
 | A domain's `repository` is used only by that domain's `service` | `ArchitectureTest.repositoriesOnlyFromOwnService` |
 | Domains depend only along `search -> document -> client`, with no cycles | `ArchitectureTest.domainDirection`, `ArchitectureTest.noCycles` |
-| `JdbcClient`, `JdbcTemplate` and `NamedParameterJdbcTemplate` are used only in `repository` packages | `ArchitectureTest.jdbcOnlyInRepositories` |
+| JDBC (`org.springframework.jdbc..`, `java.sql..`, `javax.sql..`) is used only in `repository` packages | `ArchitectureTest.jdbcOnlyInRepositories` |
+| A domain's `web` uses no other domain's `service` | `ArchitectureTest.webCallsOnlyOwnService` |
+| Domain records (a domain's root package) use no Spring or JDBC type | `ArchitectureTest.domainRecordsArePlainValues` |
 | Transactions are opened only in `repository` packages: Spring's and Jakarta's `@Transactional`, `TransactionTemplate`, `TransactionOperations`, `PlatformTransactionManager` | `ArchitectureTest.transactionsOnlyInRepositories` |
 
 ## Errors

@@ -4,6 +4,27 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-21: A web layer calls only its own domain's service (F12)
+
+- Decision: controllers in `<domain>.web` depend on no other domain's
+  `service`; when an endpoint needs another domain, its own service calls
+  that domain. JDBC is matched by package (`org.springframework.jdbc..`,
+  `java.sql..`, `javax.sql..`) outside repositories, and the records in a
+  domain's root package use no Spring or JDBC type. ArchUnit checks all
+  three.
+- Reason: the review (finding 8) broke four boundaries that no rule
+  caught: `JdbcOperations` and `DataSource` in a service, a `ResultSet` in
+  a domain record, and `DocumentController` using `ClientService`.
+  "Through services only" left the last one open; the human chose to
+  forbid it, so each domain's service is the one place that decides what
+  it needs from other domains.
+- Rejected alternative, and why: allowing web to call any service (one
+  less hop for read-only endpoints, but orchestration would spread across
+  controllers); listing more JDBC class names (the next interface would
+  slip through again).
+- Constraint this creates: an endpoint that combines domains, such as
+  `/search`, gets its own service (`SearchService`) to do it.
+
 ## 2026-12-21: Client search is ranked and paged (F11)
 
 - Decision: client hits are ordered by the sum, over the words of `q`, of

@@ -10,6 +10,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
+import java.util.Arrays;
 
 /**
  * The hard dependency rules from ARCHITECTURE.md. Main classes only, so test fakes that implement
@@ -23,6 +24,11 @@ class ArchitectureTest {
   static final String ROOT = "com.nevis.searchservice";
 
   private static final String[] DOMAINS = {"client", "document", "search"};
+
+  /** Spring's JDBC support and the JDK's own, so no interface or DataSource slips past. */
+  private static final String[] JDBC_PACKAGES = {
+    "org.springframework.jdbc..", "java.sql..", "javax.sql.."
+  };
 
   @ArchTest
   static final ArchRule layers =
@@ -117,9 +123,7 @@ class ArchitectureTest {
           .resideOutsideOfPackage(ROOT + ".*.repository..")
           .should()
           .dependOnClassesThat()
-          .haveNameMatching(
-              "org\\.springframework\\.jdbc\\.core\\.(simple\\.JdbcClient"
-                  + "|JdbcTemplate|namedparam\\.NamedParameterJdbcTemplate)")
+          .resideInAnyPackage(JDBC_PACKAGES)
           .because(
               "SQL lives in repositories only, where integration tests cover every query. FIX:"
                   + " move the query into the domain's repository");
@@ -139,6 +143,53 @@ class ArchitectureTest {
           .because(
               "a transaction opened in a service would stay open across OpenAI calls that take"
                   + " seconds. FIX: open it in one repository method that does all the writes");
+
+  @ArchTest
+  static final ArchRule domainRecordsArePlainValues =
+      noClasses()
+          .that()
+          .resideInAnyPackage(domainRootPackages())
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(plus(JDBC_PACKAGES, "org.springframework.."))
+          .because(
+              "the records in a domain's root package are plain values that every layer and other"
+                  + " domains share. FIX: map from JDBC or Spring types in the repository or the"
+                  + " web layer, and keep the record to JDK types");
+
+  @ArchTest static final ArchRule webCallsOnlyOwnService = webOwnServiceOnly();
+
+  private static ArchRule webOwnServiceOnly() {
+    CompositeArchRule rule = null;
+    for (String domain : DOMAINS) {
+      String[] otherServices =
+          Arrays.stream(DOMAINS)
+              .filter(other -> !other.equals(domain))
+              .map(other -> ROOT + "." + other + ".service..")
+              .toArray(String[]::new);
+      ArchRule domainRule =
+          noClasses()
+              .that()
+              .resideInAPackage(ROOT + "." + domain + ".web..")
+              .should()
+              .dependOnClassesThat()
+              .resideInAnyPackage(otherServices);
+      rule = rule == null ? CompositeArchRule.of(domainRule) : rule.and(domainRule);
+    }
+    return rule.because(
+        "an endpoint calls only its own domain's service; that service calls other domains. FIX:"
+            + " add a method to the own domain's service that calls the other one");
+  }
+
+  private static String[] domainRootPackages() {
+    return Arrays.stream(DOMAINS).map(domain -> ROOT + "." + domain).toArray(String[]::new);
+  }
+
+  private static String[] plus(String[] packages, String extra) {
+    String[] all = Arrays.copyOf(packages, packages.length + 1);
+    all[packages.length] = extra;
+    return all;
+  }
 
   private static ArchRule ownServiceOnly() {
     CompositeArchRule rule = null;
