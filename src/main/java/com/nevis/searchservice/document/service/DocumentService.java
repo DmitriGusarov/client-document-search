@@ -13,7 +13,6 @@ import com.nevis.searchservice.document.NewChunk;
 import com.nevis.searchservice.document.NewDocument;
 import com.nevis.searchservice.document.repository.DocumentRepository;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
@@ -67,7 +66,10 @@ public class DocumentService {
         IntStream.range(0, chunks.size())
             .mapToObj(i ->
                 new NewChunk(
-                    chunks.get(i).kind().name().toLowerCase(Locale.ROOT),
+                    switch (chunks.get(i).kind()) {
+                      case CONTENT -> NewChunk.CONTENT;
+                      case PROFILE -> NewChunk.PROFILE;
+                    },
                     chunks.get(i).index(),
                     chunks.get(i).content(),
                     vectors.get(i)))

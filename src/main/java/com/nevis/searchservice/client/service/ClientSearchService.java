@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @EnableConfigurationProperties(ClientSearchProperties.class)
 public class ClientSearchService {
 
-  private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+  private static final Pattern WHITESPACE = Pattern.compile("\\p{javaWhitespace}+");
   private static final Pattern REGEX_SPECIAL = Pattern.compile("[\\\\^$.|?*+()\\[\\]{}]");
 
   private final ClientRepository clientRepository;

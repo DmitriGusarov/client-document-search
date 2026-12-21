@@ -1,6 +1,7 @@
 package com.nevis.searchservice.document.service;
 
 import com.nevis.searchservice.document.NearestChunk;
+import com.nevis.searchservice.document.NewChunk;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -84,7 +85,7 @@ final class HybridRanking {
     }
     return candidates.stream()
         .filter(chunk -> chunk.documentId().equals(document.id()))
-        .filter(chunk -> chunk.kind().equals("content"))
+        .filter(chunk -> NewChunk.CONTENT.equals(chunk.kind()))
         .max(Comparator.comparingDouble(NearestChunk::similarity))
         .map(NearestChunk::content);
   }

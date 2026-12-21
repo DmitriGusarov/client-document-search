@@ -100,9 +100,8 @@ class OpenApiConfig {
         .content(
             new Content()
                 .addMediaType(
-                    "application/problem+json",
-                    new MediaType()
-                        .schema(new Schema<>().$ref("#/components/schemas/" + PROBLEM))));
+                    ApiDocs.PROBLEM_JSON,
+                    new MediaType().schema(new Schema<>().$ref(ApiDocs.PROBLEM))));
   }
 
   private static Schema<?> problemSchema() {

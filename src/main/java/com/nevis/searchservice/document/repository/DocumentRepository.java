@@ -135,10 +135,10 @@ public class DocumentRepository {
             FROM ranked r
             JOIN documents d ON d.document_id = r.document_id
             WHERE d.document_rank <= ?
-              AND (r.nearest_in_document = 1 OR (r.kind = 'content' AND r.nearest_of_kind = 1))
+              AND (r.nearest_in_document = 1 OR (r.kind = ? AND r.nearest_of_kind = 1))
             ORDER BY r.distance, r.document_id
             """)
-        .params(query, query, chunkScan, documents)
+        .params(query, query, chunkScan, documents, NewChunk.CONTENT)
         .query((rs, rowNum) ->
             new NearestChunk(
                 rs.getObject("document_id", UUID.class),
