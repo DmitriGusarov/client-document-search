@@ -82,7 +82,8 @@
       "state": "blocked",
       "evidence": [
         "2026-12-21 V2: CI run 50780720078 on main (commit 4afda89): check and publish both succeeded; image pushed as ghcr.io/dmitrigusarov/client-document-search:latest and :4afda89430dafb7007fbbc44d11706a837de6567 (linux/amd64, manifest sha256:e968289039e0...)",
-        "2026-12-21 run #1 (50327586842, commit 3a69bc5) had failed at spotlessJavaCheck; fixed by pinning the daemon JVM and google-java-format (a3d0999, 9b597da)"
+        "2026-12-21 run #1 (50327586842, commit 3a69bc5) had failed at spotlessJavaCheck; fixed by pinning the daemon JVM and google-java-format (a3d0999, 9b597da)",
+        "2026-12-21 V11: after the human made the package public, an anonymous pull (empty DOCKER_CONFIG) of ghcr.io/dmitrigusarov/client-document-search:latest succeeded (digest sha256:388a42423a13..., linux/amd64, org.opencontainers.image.source label present); the denied-before side was not observed, since the package was already public when checked"
       ],
       "notes": [
         "Scope: the CI publish job (linux/amd64 image to GHCR)",
@@ -90,7 +91,7 @@
         "Scope: the deploy itself is a human step",
         "Test first: none; verified by running it",
         "Blocked 2026-12-17, parked by the human: the repository side is done and verified locally (commit de38543; test plan V1, V3-V9, V12, V14, V15 passed).",
-        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). Only two steps remain, both the human's: make the GHCR package public (V11), and create the instance and deploy per docs/DEPLOY.md (V13 security group output, V10 e2e.sh against the EC2 address)."
+        "Blocked again 2026-12-21 after V2 passed (CI run 50780720078). V11 passed the same day after the human made the package public. Only the EC2 deploy remains, the human's: create the instance and deploy per docs/DEPLOY.md (V13 security group output, V10 e2e.sh and the 401 check against the EC2 address)."
       ]
     },
     {

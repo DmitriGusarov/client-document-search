@@ -9,7 +9,8 @@ session entries can be deleted once their content is in git history.
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 216 tests). Needs Docker running for Testcontainers.
 - Active feature: none. F3-deploy-skeleton and F9-docs-and-demo are
-  `blocked` on the human (GHCR package visibility, EC2 deploy, seeding).
+  `blocked` on the human's EC2 deploy and seeding. The GHCR package is
+  public (F3 V11 passed: anonymous pull works).
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
   `spotlessJavaCheck` because Spotless's formatter version depended on
   the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
@@ -76,8 +77,7 @@ These need the human, not the agent:
    deploy commands from `docs/DEPLOY.md` (F3), then
    `./scripts/seed.sh http://<ec2-ip>:8080 <access-key>` and
    `./scripts/e2e.sh http://<ec2-ip>:8080 <access-key>` (F9).
-5. Make the GHCR package public after the first push (`docs/DEPLOY.md`),
-   and set a spending limit in the OpenAI account.
+5. Set a spending limit in the OpenAI account.
 6. Approve every `git push` when Claude Code asks.
 7. Submit through the Ashby link: the repo URL, the demo URL and the access
    key. The key never goes into the repo.
@@ -226,7 +226,7 @@ These need the human, not the agent:
   After the push, CI run 50780720078 passed both jobs and published
   `:latest` and `:4afda89...`; F3 V2 evidence is in `feature_list.json`
   and F3 is `blocked` again.
-- Risk or unresolved issue: the GHCR package is private until the human
-  makes it public (V11); the EC2 deploy has never run.
-- Next best step: the human's V11 and the deploy (V10, V13), then F9's
-  seeding and T10.
+  The human then made the package public; V11 passed (anonymous pull).
+- Risk or unresolved issue: the EC2 deploy has never run.
+- Next best step: the human's deploy (V10, V13), then F9's seeding and
+  T10.
