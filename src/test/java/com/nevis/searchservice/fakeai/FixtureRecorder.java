@@ -141,7 +141,7 @@ public final class FixtureRecorder {
       var chunks = chunker.chunk(document.title(), document.content(), enrichment);
       embeddingGateway.embed(chunks.stream().map(Chunk::embeddingText).toList());
     }
-    corpus.queries().forEach(embeddingGateway::embed);
+    corpus.queries().forEach(q -> embeddingGateway.embed(List.of(q)));
     return new Recordings(embeddings, chat);
   }
 

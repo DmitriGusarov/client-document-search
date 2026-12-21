@@ -156,6 +156,22 @@ class SearchClientsTest {
     assertProblem400(search(q));
   }
 
+  @Test
+  void returns400WhenQContainsNul() {
+    assertProblem400(search("john\u0000doe"));
+  }
+
+  @ParameterizedTest(name = "q of {0} characters")
+  @ValueSource(ints = {499, 500})
+  void returns200WhenQIsAtMost500Characters(int length) {
+    assertThat(ids(search("j".repeat(length)))).isEmpty();
+  }
+
+  @Test
+  void returns400WhenQIs501Characters() {
+    assertProblem400(search("j".repeat(501)));
+  }
+
   private static void assertProblem400(MvcTestResult result) {
     assertThat(result)
         .hasStatus(HttpStatus.BAD_REQUEST)

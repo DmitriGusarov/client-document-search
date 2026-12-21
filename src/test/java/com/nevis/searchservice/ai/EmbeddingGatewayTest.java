@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.nevis.searchservice.fakeai.FakeOpenAi;
 import com.nevis.searchservice.fakeai.RecordedEmbeddingModel;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +32,8 @@ class EmbeddingGatewayTest {
     assertThatThrownBy(() -> gateway.embed(List.of("text")))
         .isInstanceOf(AiUnavailableException.class)
         .hasMessageContaining("OPENAI_API_KEY");
-    assertThatThrownBy(() -> gateway.embed("text")).isInstanceOf(AiUnavailableException.class);
+    assertThatThrownBy(() -> gateway.embed("text", Duration.ofSeconds(2)))
+        .isInstanceOf(OpenAiKeyNotSetException.class);
     assertThat(fake.calls()).isZero();
   }
 
@@ -77,7 +79,7 @@ class EmbeddingGatewayTest {
   void failsWhenAVectorHasTheWrongDimension(int dimensions) {
     var gateway = new EmbeddingGateway(answering(List.of(new float[dimensions])), "test");
 
-    assertThatThrownBy(() -> gateway.embed("a"))
+    assertThatThrownBy(() -> gateway.embed(List.of("a")))
         .isInstanceOf(AiUnavailableException.class)
         .hasMessageContaining(dimensions + " dimensions");
   }
@@ -87,8 +89,61 @@ class EmbeddingGatewayTest {
     var gateway = new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test");
     fake.failNextCall();
 
-    assertThatThrownBy(() -> gateway.embed("text"))
+    assertThatThrownBy(() -> gateway.embed(List.of("text")))
         .isInstanceOf(AiUnavailableException.class)
+        .hasCauseInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void returnsTheVectorWhenTheModelAnswersWithinTheBudget() {
+    var gateway = new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test");
+
+    assertThat(gateway.embed("text", Duration.ofSeconds(2)))
+        .isEqualTo(FakeOpenAi.vectorFor("text"));
+  }
+
+  @Test
+  void givesUpAfterTheBudgetAndInterruptsTheStalledCall() throws InterruptedException {
+    var gateway = new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test");
+    fake.stallNextEmbeddingCall(Duration.ofSeconds(30));
+
+    // A second, so the stall has surely started before the budget runs out, even on a busy machine.
+    long start = System.nanoTime();
+    assertThatThrownBy(() -> gateway.embed("text", Duration.ofSeconds(1)))
+        .isInstanceOf(AiUnavailableException.class)
+        .hasMessage("The embedding took longer than 1000 ms.");
+    assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
+    // Not left sleeping in the background: an outage must not pile up abandoned calls.
+    assertThat(fake.awaitInterruptedStall(Duration.ofSeconds(1))).isTrue();
+    assertThat(gateway.embed("next", Duration.ofSeconds(2)))
+        .isEqualTo(FakeOpenAi.vectorFor("next"));
+  }
+
+  /** For example on shutdown: the search ends as an outage and the interrupt is kept. */
+  @Test
+  void throwsAiUnavailableAndKeepsTheInterruptWhenTheWaitingThreadIsInterrupted() {
+    var gateway = new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test");
+    fake.stallNextEmbeddingCall(Duration.ofSeconds(30));
+
+    Thread.currentThread().interrupt();
+    try {
+      assertThatThrownBy(() -> gateway.embed("text", Duration.ofSeconds(2)))
+          .isInstanceOf(AiUnavailableException.class)
+          .hasMessage("Interrupted while waiting for the embedding.");
+      assertThat(Thread.currentThread().isInterrupted()).isTrue();
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
+  @Test
+  void throwsAiUnavailableFromTheBudgetedCallWhenTheModelCallFails() {
+    var gateway = new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test");
+    fake.failNextCall();
+
+    assertThatThrownBy(() -> gateway.embed("text", Duration.ofSeconds(2)))
+        .isInstanceOf(AiUnavailableException.class)
+        .hasMessageStartingWith("Embedding failed:")
         .hasCauseInstanceOf(IllegalStateException.class);
   }
 

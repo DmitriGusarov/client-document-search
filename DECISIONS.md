@@ -4,6 +4,63 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-21: Length limits and NUL in request fields (F10)
+
+- Decision:
+  - Limits, each a 400 naming the field: `first_name` and `last_name` 100
+    characters, `email` 254 (the longest address SMTP accepts),
+    `description` 2,000, `social_links` at most 20 entries of at most 500
+    characters, `title` 300, `q` 500. `content` keeps its configured
+    100,000.
+  - U+0000 is rejected with 400 in every request text field and in `q`,
+    through one constraint, `common.NoNulCharacter`.
+  - Any exception no handler maps returns a 500 problem detail with a fixed
+    detail ("The request failed on the server."); the stack trace goes to
+    the log only.
+  - `a@b` stays a valid email: `@Email` follows the RFC, which allows a
+    domain without a dot, and syntax cannot prove an address is deliverable
+    anyway.
+- Reason: the review (docs/review/2026-12-21.md, findings 3 and 10) found
+  that a NUL byte reached Postgres, whose `text` cannot store it, and came
+  back as Spring's default 500 body; and that no field but `content` had a
+  limit. The title is prefixed to every embedded chunk, so a huge title
+  would push each chunk over the embedding model's input limit and fail as
+  503 after a paid enrichment call. The limits are generous for real names,
+  links and titles and small next to the content limit.
+- Rejected alternative, and why: stripping NUL silently (changes what the
+  caller sent without saying so); a stricter email pattern (rejects valid
+  addresses and still proves nothing).
+- Constraint this creates: a new text field needs `@Size` and
+  `@NoNulCharacter`; the limits are part of the API and appear in the
+  OpenAPI document through the constraints.
+
+## 2026-12-21: Time limits on OpenAI calls (F10)
+
+- Decision: a search waits at most `app.search.query-embedding-timeout`
+  (2 s) for the query embedding, then answers by keyword alone with
+  `X-Search-Mode: keyword-only`. The wait runs on a virtual thread that is
+  interrupted when the budget is spent. The OpenAI clients get explicit
+  limits: the chat model (enrichment) 20 s and no retry, the embedding model
+  10 s and one retry. Document creation therefore ends within about 40 s in
+  an outage: enrichment gives up after 20 s and creation continues without
+  it, then the embeddings fail after two 10 s attempts and the request
+  returns 503 with nothing stored.
+- Reason: the review measured 221 s for a search and 443 s for an upload
+  with OpenAI unreachable, with the OpenAI client's defaults (3 retries,
+  no timeout configured). The keyword-only fallback existed, but only for fast
+  failures, and every waiting request held a Tomcat thread. Enrichment is
+  optional, so a retry there only delays the upload; the embeddings are
+  required, so one retry covers a transient error.
+- Rejected alternative, and why: one client timeout of 2 s for all
+  embeddings (a document of 100,000 characters is one batch of about 70
+  chunks and needs longer than a single query); a circuit breaker library
+  (a dependency and state for one demo instance; the budget already bounds
+  each request).
+- Constraint this creates: a search answers keyword-only whenever OpenAI
+  takes more than 2 s, so a slow OpenAI degrades search quality rather than
+  latency. The upload path is still synchronous; a queue is the production
+  path (README).
+
 ## 2026-12-21: Instance access through SSM, no SSH
 
 - Decision: the demo instance has no key pair and no SSH. It is reached

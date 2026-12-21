@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import com.nevis.searchservice.TestcontainersConfiguration;
 import com.nevis.searchservice.ai.EmbeddingGateway;
 import com.nevis.searchservice.ai.EnrichmentGateway;
+import java.util.List;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class FakeOpenAiWiringTest {
   void sendsBothGatewaysToTheFakesInsteadOfOpenAi() {
     fake.useDeterministic();
 
-    gateway.embed("routed to the fake");
+    gateway.embed(List.of("routed to the fake"));
     enrichment.enrich("Routed", "to the fake");
 
     assertThat(fake.calls()).isEqualTo(2);
@@ -47,6 +48,6 @@ class FakeOpenAiWiringTest {
   void resetsTheFailureSwitchAfterEachTest() {
     fake.useDeterministic();
 
-    assertThatCode(() -> gateway.embed("after the reset")).doesNotThrowAnyException();
+    assertThatCode(() -> gateway.embed(List.of("after the reset"))).doesNotThrowAnyException();
   }
 }

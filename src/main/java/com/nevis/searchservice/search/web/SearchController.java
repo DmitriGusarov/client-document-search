@@ -3,6 +3,7 @@ package com.nevis.searchservice.search.web;
 import static com.nevis.searchservice.common.ApiDocs.PROBLEM;
 import static com.nevis.searchservice.common.ApiDocs.PROBLEM_JSON;
 
+import com.nevis.searchservice.common.NoNulCharacter;
 import com.nevis.searchservice.search.SearchHit;
 import com.nevis.searchservice.search.service.SearchService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +32,10 @@ class SearchController {
     this.searchService = searchService;
   }
 
-  /** A missing q fails parameter binding and a blank q fails method validation: both 400. */
+  /**
+   * A missing q fails parameter binding; a blank q, a q over 500 characters or one with U+0000
+   * fails method validation: all 400.
+   */
   @GetMapping("/search")
   @Operation(
       summary = "Search clients and documents",
@@ -64,9 +69,10 @@ class SearchController {
               }))
   @ApiResponse(
       responseCode = "400",
-      description = "q is missing or blank.",
+      description = "q is missing, blank, longer than 500 characters or contains U+0000.",
       content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(ref = PROBLEM)))
-  ResponseEntity<List<SearchHit>> search(@RequestParam @NotBlank String q) {
+  ResponseEntity<List<SearchHit>> search(
+      @RequestParam @NotBlank @Size(max = 500) @NoNulCharacter String q) {
     var result = searchService.search(q);
     var response = ResponseEntity.ok();
     if (result.keywordOnly()) {

@@ -10,6 +10,7 @@ import com.nevis.searchservice.ai.EmbeddingGateway;
 import com.nevis.searchservice.ai.EnrichmentGateway;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -104,6 +105,6 @@ class FixtureRecorderTest {
       var chunks = chunker.chunk(document.title(), document.content(), enriched);
       embeddings.embed(chunks.stream().map(Chunk::embeddingText).toList());
     }
-    corpus.queries().forEach(embeddings::embed);
+    corpus.queries().forEach(q -> embeddings.embed(List.of(q)));
   }
 }

@@ -126,12 +126,13 @@ catches it and throws a `ServiceUnavailableException` subclass;
 
 | Status | When | Raised by |
 | --- | --- | --- |
-| 400 | invalid body (missing or blank field, invalid email), missing or blank `q`, malformed UUID in the path | bean validation and Spring MVC, through `ResponseEntityExceptionHandler` |
+| 400 | invalid body (missing or blank field, invalid email, a field over its length limit, U+0000 in any text field), missing or blank `q`, `q` over 500 characters or with U+0000, malformed UUID in the path | bean validation and Spring MVC, through `ResponseEntityExceptionHandler`; `common.NoNulCharacter` for U+0000 |
 | 400 | content over `app.documents.max-content-length` (100,000 characters) | `DocumentService`, before any other work, as a `BadRequestException` subclass; `@Size` cannot read a configured value |
 | 401 | missing or wrong `X-API-Key` while a key is configured | the access-key filter, which writes the `ProblemDetail` itself because it runs before the controllers |
 | 404 | unknown client on document creation | `NotFoundException` subclass in `client` |
 | 409 | duplicate email in any letter case | `ClientService` catches only `DuplicateKeyException` (the unique violation on `lower(email)`) and throws a `ConflictException` subclass; other integrity errors are not reported as 409 |
 | 503 | embeddings failed during document creation, including when no OpenAI key is configured | `ServiceUnavailableException` subclass in `document` |
+| 500 | anything else, such as a database error; the detail is fixed and the stack trace is logged | the catch-all handler in the `@ControllerAdvice` |
 
 ## Data model
 
@@ -187,7 +188,9 @@ only to the text that is embedded.
 ### `POST /clients`
 
 1. `web`: `first_name`, `last_name` and `email` are required and not blank;
-   `email` must be a valid address; `description` is optional;
+   `email` must be a valid address; `description` is optional; length
+   limits and U+0000 per DECISIONS.md, "Length limits and NUL in request
+   fields";
    `social_links` is an optional array of non-blank strings
    (`List<@NotBlank String>`, so `[null]` returns 400), and a missing or null
    array becomes an empty list before the insert. Violations return 400.
@@ -199,7 +202,7 @@ only to the text that is embedded.
 ### `POST /clients/{id}/documents`
 
 1. `web`: a malformed `id` returns 400. Title and content must not be
-   blank.
+   blank or contain U+0000; the title is at most 300 characters.
 2. `service`: content longer than `app.documents.max-content-length`
    returns 400, then `ClientService.requireExists(id)` returns 404, both
    before any OpenAI call.
@@ -219,20 +222,22 @@ only to the text that is embedded.
 
 ### `GET /search?q=`
 
-1. `web`: `q` is trimmed; missing or blank returns 400.
+1. `web`: `q` is trimmed; missing, blank, over 500 characters or with
+   U+0000 returns 400.
 2. `client`: every whitespace-separated word must match first name, last
    name, email or description, case-insensitively. Each word is escaped for
    `LIKE` (backslash first, then `%` and `_`) and matched with an explicit
    `ESCAPE '\'`. At most 10 clients, ordered by last name, first name, id;
    each hit lists `matched_fields`.
-3. `document`, semantic leg: embed `q`. In one read-only repository
+3. `document`, semantic leg: embed `q`, waiting at most
+   `app.search.query-embedding-timeout`. In one read-only repository
    transaction, run
    `SELECT set_config('hnsw.ef_search', CAST(:efSearch AS text), true)`
    (`SET LOCAL` takes no bind parameter, and `set_config` takes only text),
    take the 50 nearest chunks, and
    drop those under the similarity threshold. A document's score is its best
-   chunk of either kind. If `q` cannot be embedded, this leg is skipped and
-   the search is keyword-only.
+   chunk of either kind. If `q` cannot be embedded in time, this leg is
+   skipped and the search is keyword-only.
 4. `document`, keyword leg: `websearch_to_tsquery('english', q)` against
    `documents.tsv`, ranked by `ts_rank_cd`, top 50.
 5. `document`: Reciprocal Rank Fusion (k = 60, ties broken by id) over both
@@ -279,6 +284,9 @@ real pipeline and startup makes no OpenAI calls. It shares its data with
 | `app.search.keyword-candidates` | `50` | documents fetched by the keyword leg |
 | `app.search.ef-search` | `100` | `hnsw.ef_search` inside the search transaction |
 | `app.search.rrf-k` | `60` | Reciprocal Rank Fusion constant |
+| `app.search.query-embedding-timeout` | `2s` | longest wait for the query embedding before a search goes keyword-only |
+| `spring.ai.openai.chat.timeout`, `.max-retries` | `20s`, `0` | enrichment call limits; a failure only drops the enrichment |
+| `spring.ai.openai.embedding.timeout`, `.max-retries` | `10s`, `1` | embedding call limits; a failure on creation is a 503 |
 | `app.search.similarity-threshold` | `0.25` | minimum cosine similarity for a semantic hit; calibrated on the recorded fixtures (DECISIONS.md, F8) |
 | `app.security.access-key` | empty | when set, every request except health, Swagger UI and API docs needs `X-API-Key`, otherwise 401; the `demo` profile refuses to start without it |
 | `spring.ai.openai.api-key` | `${OPENAI_API_KEY:not-set}` | from `.env`, never committed; compose supplies `not-set` when the key is missing or empty; a blank or `not-set` key makes the gateways fail fast; tests set it to `test` |

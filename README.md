@@ -19,11 +19,14 @@ Java 21, Spring Boot 4.2, Spring AI 2.1 with OpenAI, Postgres with pgvector.
 
 | Endpoint | Does | Errors |
 | --- | --- | --- |
-| `POST /clients` | registers a client, 201 | 400 invalid body, 409 email already used (any letter case) |
+| `POST /clients` | registers a client, 201 | 400 invalid body (including a field over its length limit or with a NUL character), 409 email already used (any letter case) |
 | `POST /clients/{id}/documents` | adds a document, enriched and embedded, 201 | 400 invalid body, content over 100,000 characters or a malformed id; 404 unknown client; 503 no OpenAI key or the embedding call failed (nothing is stored) |
-| `GET /search?q=` | clients, then documents, in one list, 200 | 400 missing or blank `q` |
+| `GET /search?q=` | clients, then documents, in one list, 200 | 400 missing or blank `q`, or over 500 characters |
 
-JSON is snake_case and errors are RFC 9457 problem details. With an access
+JSON is snake_case and errors are RFC 9457 problem details, including an
+unexpected 500. Length limits per field are in `DECISIONS.md`, "Length
+limits and NUL in request fields". A search waits at most 2 s for OpenAI,
+then answers by keyword alone with `X-Search-Mode: keyword-only`. With an access
 key configured (the demo), every API request needs `X-API-Key`, otherwise
 401; Swagger UI, the OpenAPI document and the health check stay open.
 Swagger UI is at `/swagger-ui.html`, the OpenAPI document at `/v3/api-docs`.

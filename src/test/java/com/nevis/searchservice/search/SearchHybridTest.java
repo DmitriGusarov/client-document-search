@@ -16,6 +16,7 @@ import com.pgvector.PGvector;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -166,8 +167,36 @@ class SearchHybridTest {
   }
 
   @Test
+  void fallsBackToKeywordResultsWithinTheBudgetWhenTheQueryEmbeddingStalls(CapturedOutput output)
+      throws IOException, InterruptedException {
+    addTheCorpus();
+    Duration budget = properties.queryEmbeddingTimeout();
+    Duration stall = budget.multipliedBy(5);
+    openAi.stallNextEmbeddingCall(stall);
+
+    long start = System.nanoTime();
+    var result = search("address proof");
+    Duration took = Duration.ofNanos(System.nanoTime() - start);
+
+    assertThat(result).hasStatus(HttpStatus.OK).hasHeader("X-Search-Mode", "keyword-only");
+    assertThat(documentHits(result))
+        .extracting(hit -> hit.get("matched_by"))
+        .containsExactly(List.of("keyword"));
+    // Waited the budget, not the stall; the bound leaves room for the rest of the request.
+    assertThat(took).isBetween(budget, stall.minus(budget));
+    assertThat(openAi.awaitInterruptedStall(Duration.ofSeconds(1))).isTrue();
+    assertThat(output.getOut())
+        .contains(
+            "Query embedding failed; searching by keyword only: The embedding took longer"
+                + " than "
+                + budget.toMillis()
+                + " ms.");
+  }
+
+  @Test
   void bindsTheSearchDefaults() {
-    assertThat(properties).isEqualTo(new DocumentSearchProperties(20, 50, 50, 100, 60, 0.25));
+    assertThat(properties)
+        .isEqualTo(new DocumentSearchProperties(20, 50, 50, 100, 60, 0.25, Duration.ofSeconds(2)));
   }
 
   @Test

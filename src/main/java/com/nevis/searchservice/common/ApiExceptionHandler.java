@@ -1,8 +1,11 @@
 package com.nevis.searchservice.common;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,6 +23,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
   @ExceptionHandler(BadRequestException.class)
   ProblemDetail handleBadRequest(BadRequestException exception) {
@@ -39,6 +44,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ServiceUnavailableException.class)
   ProblemDetail handleServiceUnavailable(ServiceUnavailableException exception) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+  }
+
+  /**
+   * Anything no other handler maps, such as a database error. The body says nothing about the
+   * cause; the log has the stack trace.
+   */
+  @ExceptionHandler(Exception.class)
+  ProblemDetail handleUnexpected(Exception exception, HttpServletRequest request) {
+    log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), exception);
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.INTERNAL_SERVER_ERROR, "The request failed on the server.");
   }
 
   /** Names each invalid field as it appears in the JSON body, for example social_links[0]. */

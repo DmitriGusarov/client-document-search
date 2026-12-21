@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.nevis.searchservice.ai.EmbeddingGateway;
 import com.nevis.searchservice.ai.EnrichmentGateway;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -59,9 +61,14 @@ class FakeOpenAiTest {
   void anUnrecordedTextFailsTheTestInsteadOfPassingThroughTheGatewaysAsAnOutage() {
     // The gateways turn a RuntimeException into AiUnavailableException, which search answers with
     // keyword-only results and document creation with "no enrichment": a stale recording would
-    // then pass silently.
+    // then pass silently. Search embeds q on another thread, which must not wrap the Error either.
     assertThatThrownBy(() ->
-            new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test").embed("unrecorded"))
+            new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test")
+                .embed("unrecorded", Duration.ofSeconds(2)))
+        .isInstanceOf(AssertionError.class);
+    assertThatThrownBy(() ->
+            new EmbeddingGateway(new RecordedEmbeddingModel(fake), "test")
+                .embed(List.of("unrecorded")))
         .isInstanceOf(AssertionError.class);
     assertThatThrownBy(() ->
             new EnrichmentGateway(new RecordedChatModel(fake), "test")

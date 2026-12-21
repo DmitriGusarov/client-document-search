@@ -4,6 +4,7 @@ import com.nevis.searchservice.ai.EmbeddingGateway;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -29,6 +30,8 @@ public final class FakeOpenAi {
   private boolean deterministic;
   private boolean failNext;
   private boolean failNextEmbedding;
+  private Duration stallNextEmbedding = Duration.ZERO;
+  private int interruptedStalls;
   private int calls;
 
   public FakeOpenAi(Recordings recordings) {
@@ -51,6 +54,14 @@ public final class FakeOpenAi {
     failNextEmbedding = true;
   }
 
+  /**
+   * Makes the next embedding call wait this long before answering, as a slow or unreachable OpenAI
+   * would. An interrupt ends the wait with an exception.
+   */
+  public synchronized void stallNextEmbeddingCall(Duration stall) {
+    stallNextEmbedding = stall;
+  }
+
   /** Hash-based vectors and a canned enrichment; only for validation, limit and failure tests. */
   public synchronized void useDeterministic() {
     deterministic = true;
@@ -60,14 +71,62 @@ public final class FakeOpenAi {
     deterministic = false;
     failNext = false;
     failNextEmbedding = false;
+    stallNextEmbedding = Duration.ZERO;
+    interruptedStalls = 0;
     calls = 0;
+  }
+
+  /**
+   * Waits up to the given time for a stalled call to be interrupted, as a caller that gave up
+   * should do, and says whether one was.
+   */
+  public synchronized boolean awaitInterruptedStall(Duration within) throws InterruptedException {
+    long deadline = System.nanoTime() + within.toNanos();
+    while (interruptedStalls == 0) {
+      long left = deadline - System.nanoTime();
+      if (left <= 0) {
+        return false;
+      }
+      wait(Math.max(1, left / 1_000_000));
+    }
+    return true;
   }
 
   public synchronized int calls() {
     return calls;
   }
 
-  synchronized List<float[]> embeddings(List<String> texts) {
+  /** Not synchronized: a stalled call must not block the other calls on the lock. */
+  List<float[]> embeddings(List<String> texts) {
+    stall(takeEmbeddingStall());
+    return answerEmbeddings(texts);
+  }
+
+  private synchronized Duration takeEmbeddingStall() {
+    Duration stall = stallNextEmbedding;
+    stallNextEmbedding = Duration.ZERO;
+    return stall;
+  }
+
+  private void stall(Duration stall) {
+    if (stall.isZero()) {
+      return;
+    }
+    try {
+      Thread.sleep(stall);
+    } catch (InterruptedException e) {
+      recordInterruptedStall();
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("FakeOpenAi stall: interrupted while waiting.", e);
+    }
+  }
+
+  private synchronized void recordInterruptedStall() {
+    interruptedStalls++;
+    notifyAll();
+  }
+
+  private synchronized List<float[]> answerEmbeddings(List<String> texts) {
     countCall();
     if (failNextEmbedding) {
       failNextEmbedding = false;

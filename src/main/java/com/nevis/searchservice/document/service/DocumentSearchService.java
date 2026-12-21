@@ -71,10 +71,13 @@ public class DocumentSearchService {
     return new DocumentSearchResult(matches, vector == null);
   }
 
-  /** Null when q cannot be embedded: search then runs on keywords alone. */
+  /**
+   * Null when q cannot be embedded within the budget: search then runs on keywords alone, so an
+   * OpenAI outage costs a search at most the budget.
+   */
   private float[] embedOrNull(String q) {
     try {
-      return embeddingGateway.embed(q);
+      return embeddingGateway.embed(q, properties.queryEmbeddingTimeout());
     } catch (OpenAiKeyNotSetException e) {
       // The app warned at startup that the key is not set; a line per search adds nothing.
       return null;

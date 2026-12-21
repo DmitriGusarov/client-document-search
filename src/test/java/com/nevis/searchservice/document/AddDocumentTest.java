@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -170,6 +171,42 @@ class AddDocumentTest {
     assertThat(TestDatabase.count(jdbc, "documents")).isZero();
   }
 
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("nulInEachField")
+  void returns400NamingTheFieldWithoutCallingTheModelWhenAFieldContainsNul(
+      String field, String title, String content) {
+    var result = post(clientId, title, content);
+
+    assertRejectedNaming(result, field);
+  }
+
+  static Stream<Arguments> nulInEachField() {
+    return Stream.of(
+        Arguments.of("title", "A\u0000B", "Some text"),
+        Arguments.of("content", "A title", "Some\u0000text"));
+  }
+
+  @ParameterizedTest(name = "title of {0} characters")
+  @ValueSource(ints = {299, 300})
+  void returns201AndStoresTheTitleWhenItIsAtMost300Characters(int length) {
+    openAi.useDeterministic();
+    String title = "t".repeat(length);
+
+    var result = post(clientId, title, "Some text");
+
+    assertThat(result).hasStatus(HttpStatus.CREATED);
+    assertThat(result).bodyJson().extractingPath("$.title").isEqualTo(title);
+    assertThat(jdbc.sql("SELECT title FROM documents").query(String.class).single())
+        .isEqualTo(title);
+  }
+
+  @Test
+  void returns400NamingTheTitleWithoutCallingTheModelWhenItIs301Characters() {
+    var result = post(clientId, "t".repeat(301), "Some text");
+
+    assertRejectedNaming(result, "title");
+  }
+
   @Test
   void returns400WhenTheClientIdIsNotAUuid() {
     var result = postRaw("/clients/not-a-uuid/documents", body("A title", "Some text"));
@@ -241,6 +278,20 @@ class AddDocumentTest {
     assertThat(output)
         .contains("Embedding failed for \"Electricity bill March\"")
         .contains("failure switch");
+  }
+
+  /** A 400 naming the field, before any model call or row. */
+  private void assertRejectedNaming(MvcTestResult result, String field) {
+    assertThat(result)
+        .hasStatus(HttpStatus.BAD_REQUEST)
+        .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[*].field")
+        .asArray()
+        .containsExactly(field);
+    assertThat(openAi.calls()).isZero();
+    assertThat(TestDatabase.count(jdbc, "documents")).isZero();
   }
 
   private MvcTestResult post(UUID client, String title, String content) {

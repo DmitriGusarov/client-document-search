@@ -1,5 +1,6 @@
 package com.nevis.searchservice.document.service;
 
+import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -11,4 +12,5 @@ public record DocumentSearchProperties(
     @DefaultValue("50") int keywordCandidates,
     @DefaultValue("100") int efSearch,
     @DefaultValue("60") int rrfK,
-    @DefaultValue("0.25") double similarityThreshold) {}
+    @DefaultValue("0.25") double similarityThreshold,
+    @DefaultValue("2s") Duration queryEmbeddingTimeout) {}
