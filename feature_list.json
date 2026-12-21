@@ -373,7 +373,7 @@
         "after the human records the new corpus document: the brief's utility-bill example as written is a semantic hit",
         "./scripts/e2e.sh http://localhost:8080 against the compose stack, including on a database that holds another utility bill"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "From docs/review/2026-12-21.md: findings 2, 4, 5, 6, 9 and 11a",
