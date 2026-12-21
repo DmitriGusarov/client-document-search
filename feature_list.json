@@ -406,7 +406,7 @@
         "each of the review's four surviving architecture mutations now fails ArchitectureTest",
         "qa-pilot audit of the changed tests"
       ],
-      "state": "not_started",
+      "state": "active",
       "evidence": [],
       "notes": [
         "From docs/review/2026-12-21.md: findings 8, 11b-11e, 14 and 15",
