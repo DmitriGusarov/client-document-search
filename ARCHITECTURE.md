@@ -227,14 +227,17 @@ only to the text that is embedded.
 2. `client`: every whitespace-separated word must match first name, last
    name, email or description, case-insensitively. Each word is escaped for
    `LIKE` (backslash first, then `%` and `_`) and matched with an explicit
-   `ESCAPE '\'`. At most 10 clients, ordered by last name, first name, id;
-   each hit lists `matched_fields`.
+   `ESCAPE '\'`. Ordered by how the words matched (exact, word start,
+   inside a word), then last name, first name, id; 10 clients from
+   `client_offset`, with the total in `X-Total-Clients` and a `Link` to the
+   next page; each hit lists `matched_fields`.
 3. `document`, semantic leg: embed `q`, waiting at most
    `app.search.query-embedding-timeout`. In one read-only repository
    transaction, run
    `SELECT set_config('hnsw.ef_search', CAST(:efSearch AS text), true)`
    (`SET LOCAL` takes no bind parameter, and `set_config` takes only text),
-   take the 50 nearest chunks, and
+   read the 500 nearest chunks, keep the 50 nearest documents with each
+   one's nearest chunk and nearest content chunk, and
    drop those under the similarity threshold. A document's score is its best
    chunk of either kind. If `q` cannot be embedded in time, this leg is
    skipped and the search is keyword-only.
@@ -248,8 +251,9 @@ only to the text that is embedded.
    `content` chunk among the 50 candidates, even one below the threshold
    (the threshold decides only whether the document is a semantic hit), or a
    `ts_headline` excerpt when it has no content chunk among them.
-6. `search`: clients first, then documents. Sets `X-Search-Mode:
-   keyword-only` when step 3 was skipped.
+6. `search`: clients first, then documents; documents only when
+   `client_offset` is 0, so later pages skip steps 3 to 5. Sets
+   `X-Search-Mode: keyword-only` when step 3 was skipped.
 
 ## Running without an OpenAI key
 
@@ -279,8 +283,9 @@ real pipeline and startup makes no OpenAI calls. It shares its data with
 | --- | --- | --- |
 | `app.documents.max-content-length` | `100000` | characters; longer content returns 400 |
 | `app.chunking.chunk-tokens`, `app.chunking.overlap-tokens` | `400`, `50` | chunk size and overlap |
-| `app.search.client-limit`, `app.search.document-limit` | `10`, `20` | result caps per type, applied in each leg |
-| `app.search.vector-candidates` | `50` | nearest chunks fetched by the semantic leg |
+| `app.search.client-limit`, `app.search.document-limit` | `10`, `20` | client page size, and the cap on documents |
+| `app.search.vector-candidates` | `50` | nearest documents kept by the semantic leg |
+| `app.search.vector-chunk-scan` | `500` | nearest chunks read from the index before grouping by document |
 | `app.search.keyword-candidates` | `50` | documents fetched by the keyword leg |
 | `app.search.ef-search` | `100` | `hnsw.ef_search` inside the search transaction |
 | `app.search.rrf-k` | `60` | Reciprocal Rank Fusion constant |

@@ -167,6 +167,34 @@ class SearchHybridTest {
   }
 
   @Test
+  void fusesSemanticCandidatesBeyondTheDocumentLimit() {
+    // A limit test, so planted vectors: 25 documents without the word are nearer the query than
+    // the one note that has it, which is 26th by meaning and 1st by keyword. With 50 semantic
+    // candidates it is in both legs and leads; with only 20 it would be a keyword-only hit, tied
+    // with the semantic leader.
+    openAi.useDeterministic();
+    var clientId = TestDatabase.insertClient(jdbc);
+    float[] query = FakeOpenAi.vectorFor("zeppelin");
+    for (int i = 0; i < 25; i++) {
+      documents.insert(
+          new NewDocument(clientId, "Other note", "Something else.", null, null, List.of()),
+          List.of(
+              new NewChunk(
+                  "content",
+                  0,
+                  "Something else.",
+                  FakeOpenAi.near(query, "other " + i, 0.1 + 0.01 * i))));
+    }
+    UUID note = insertDocument(clientId, FakeOpenAi.near(query, "the note", 0.5));
+
+    List<Map<String, Object>> hits = documentHits(search("zeppelin"));
+
+    assertThat(hits.get(0))
+        .containsEntry("id", note.toString())
+        .containsEntry("matched_by", List.of("semantic", "keyword"));
+  }
+
+  @Test
   void fallsBackToKeywordResultsWithinTheBudgetWhenTheQueryEmbeddingStalls(CapturedOutput output)
       throws IOException, InterruptedException {
     addTheCorpus();
@@ -196,7 +224,8 @@ class SearchHybridTest {
   @Test
   void bindsTheSearchDefaults() {
     assertThat(properties)
-        .isEqualTo(new DocumentSearchProperties(20, 50, 50, 100, 60, 0.25, Duration.ofSeconds(2)));
+        .isEqualTo(
+            new DocumentSearchProperties(20, 50, 500, 50, 100, 60, 0.25, Duration.ofSeconds(2)));
   }
 
   @Test

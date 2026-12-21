@@ -2,6 +2,7 @@ package com.nevis.searchservice.document.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
 import com.nevis.searchservice.TestDatabase;
@@ -11,6 +12,7 @@ import com.nevis.searchservice.document.NewChunk;
 import com.nevis.searchservice.document.NewDocument;
 import com.nevis.searchservice.document.service.DocumentSearchService;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -53,28 +55,66 @@ class DocumentRepositoryTest {
   }
 
   @Test
-  void returnsTheNearestChunksUpToTheCandidateCountNearestFirst() {
+  void returnsTheChunksOfTheNearestDocumentsUpToTheCandidateCountNearestFirst() {
     TestDatabase.empty(jdbc);
     var clientId = TestDatabase.insertClient(jdbc);
     for (int i = 0; i < 51; i++) {
       insertDocument(clientId, "Text " + i, FakeOpenAi.vectorFor("Text " + i));
     }
 
-    // Through the HNSW index, as in production with many chunks: for 51 rows the planner would
-    // otherwise pick a sequential scan, which no index problem could affect.
-    var nearest =
-        new TransactionTemplate(transactionManager)
-            .execute(status -> {
-              jdbc.sql("SET LOCAL enable_seqscan = off").update();
-              return repository.nearestChunks(FakeOpenAi.vectorFor("Text 7"), 50, 100);
-            });
+    var nearest = nearestThroughTheIndex(FakeOpenAi.vectorFor("Text 7"), 50);
 
     assertThat(nearest).hasSize(50);
+    assertThat(nearest).extracting(NearestChunk::documentId).doesNotHaveDuplicates();
     assertThat(nearest.get(0).content()).isEqualTo("Text 7");
     assertThat(nearest.get(0).similarity()).isCloseTo(1.0, within(1e-6));
     assertThat(nearest)
         .extracting(NearestChunk::similarity)
         .isSortedAccordingTo(Comparator.reverseOrder());
+  }
+
+  /** The review's finding 5: candidates were 50 chunks, which one long document could fill. */
+  @Test
+  void keepsAShortDocumentAmongTheCandidatesWhenALongOneHasMoreNearerChunks() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    float[] query = FakeOpenAi.vectorFor("the query");
+    List<NewChunk> longChunks = new ArrayList<>();
+    for (int i = 0; i < 60; i++) {
+      longChunks.add(
+          new NewChunk("content", i, "Long " + i, FakeOpenAi.near(query, "long " + i, 0.2)));
+    }
+    UUID longDocument = insert(clientId, longChunks);
+    UUID shortDocument =
+        insert(
+            clientId,
+            List.of(new NewChunk("content", 0, "Short", FakeOpenAi.near(query, "short", 0.5))));
+
+    var nearest = nearestThroughTheIndex(query, 50);
+
+    assertThat(nearest)
+        .extracting(NearestChunk::documentId)
+        .containsExactly(longDocument, shortDocument);
+    assertThat(nearest.get(0).content()).isIn(longChunks.stream().map(NewChunk::content).toList());
+  }
+
+  @Test
+  void returnsEachDocumentsBestChunkAndItsBestContentChunkOnly() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    float[] query = FakeOpenAi.vectorFor("the query");
+    insert(
+        clientId,
+        List.of(
+            new NewChunk("profile", 0, "Profile", FakeOpenAi.near(query, "profile", 0.1)),
+            new NewChunk("content", 0, "Near content", FakeOpenAi.near(query, "near", 0.3)),
+            new NewChunk("content", 1, "Far content", FakeOpenAi.near(query, "far", 0.6))));
+
+    var nearest = nearestThroughTheIndex(query, 50);
+
+    assertThat(nearest)
+        .extracting(NearestChunk::kind, NearestChunk::content)
+        .containsExactly(tuple("profile", "Profile"), tuple("content", "Near content"));
   }
 
   @Test
@@ -108,6 +148,24 @@ class DocumentRepositoryTest {
       after = transactions.execute(status -> backendPid() == pid ? show() : null);
     }
     assertThat(after).isEqualTo("40");
+  }
+
+  /**
+   * Through the HNSW index, as in production with many chunks: for a few rows the planner would
+   * otherwise pick a sequential scan, which no index problem could affect.
+   */
+  private List<NearestChunk> nearestThroughTheIndex(float[] query, int documents) {
+    return new TransactionTemplate(transactionManager)
+        .execute(status -> {
+          jdbc.sql("SET LOCAL enable_seqscan = off").update();
+          return repository.nearestChunks(query, documents, 500, 100);
+        });
+  }
+
+  private UUID insert(UUID clientId, List<NewChunk> chunks) {
+    return repository
+        .insert(new NewDocument(clientId, "Title", "Content", null, null, List.of()), chunks)
+        .id();
   }
 
   private void insertDocument(UUID clientId, String content, float[] vector) {

@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record DocumentSearchProperties(
     @DefaultValue("20") int documentLimit,
     @DefaultValue("50") int vectorCandidates,
+    @DefaultValue("500") int vectorChunkScan,
     @DefaultValue("50") int keywordCandidates,
     @DefaultValue("100") int efSearch,
     @DefaultValue("60") int rrfK,

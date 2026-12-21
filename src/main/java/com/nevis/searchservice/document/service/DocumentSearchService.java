@@ -49,7 +49,10 @@ public class DocumentSearchService {
         vector == null
             ? List.of()
             : documentRepository.nearestChunks(
-                vector, properties.vectorCandidates(), properties.efSearch());
+                vector,
+                properties.vectorCandidates(),
+                properties.vectorChunkScan(),
+                properties.efSearch());
     List<Fused> fused =
         HybridRanking.fuse(
             HybridRanking.semanticRanking(candidates, properties.similarityThreshold()),

@@ -23,6 +23,23 @@ class ClientSearchServiceTest {
     assertThat(ClientSearchService.containsPattern(word)).isEqualTo(pattern);
   }
 
+  @ParameterizedTest(name = "{0} -> {1}")
+  @CsvSource(
+      delimiterString = "=>",
+      textBlock =
+          """
+          ann => (^|[^[:alnum:]])ann
+          c++ => (^|[^[:alnum:]])c\\+\\+
+          a.b => (^|[^[:alnum:]])a\\.b
+          (x) => (^|[^[:alnum:]])\\(x\\)
+          [a]{2} => (^|[^[:alnum:]])\\[a\\]\\{2\\}
+          ^a$|b?* => (^|[^[:alnum:]])\\^a\\$\\|b\\?\\*
+          \\d => (^|[^[:alnum:]])\\\\d
+          """)
+  void escapesEveryRegularExpressionCharacterInTheWordStartPattern(String word, String pattern) {
+    assertThat(ClientSearchService.wordStartPattern(word)).isEqualTo(pattern);
+  }
+
   @Test
   void splitsOnRunsOfSpacesAndTabsIgnoringTheEnds() {
     assertThat(ClientSearchService.words("  John \t\t NevisWealth  "))

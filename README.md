@@ -21,7 +21,7 @@ Java 21, Spring Boot 4.2, Spring AI 2.1 with OpenAI, Postgres with pgvector.
 | --- | --- | --- |
 | `POST /clients` | registers a client, 201 | 400 invalid body (including a field over its length limit or with a NUL character), 409 email already used (any letter case) |
 | `POST /clients/{id}/documents` | adds a document, enriched and embedded, 201 | 400 invalid body, content over 100,000 characters or a malformed id; 404 unknown client; 503 no OpenAI key or the embedding call failed (nothing is stored) |
-| `GET /search?q=` | clients, then documents, in one list, 200 | 400 missing or blank `q`, or over 500 characters |
+| `GET /search?q=` | clients (best matches first, 10 per page through `client_offset`, the total in `X-Total-Clients`, a `Link` to the next page), then documents on the first page, in one list, 200 | 400 missing or blank `q`, `q` over 500 characters, or `client_offset` outside 0 to 1,000 |
 
 JSON is snake_case and errors are RFC 9457 problem details, including an
 unexpected 500. Length limits per field are in `DECISIONS.md`, "Length
@@ -127,7 +127,8 @@ bill contains "address" or "proof":
 
 How to read a search result:
 
-- Clients come first (at most 10, by last name, first name), then documents
+- Clients come first (10 per page, best matches first: an exact field,
+  then a word start, then inside a word), then documents on the first page
   (at most 20, best first). Client and document scores are not comparable,
   so the two groups are never interleaved.
 - `matched_fields` names the client fields a query word matched.

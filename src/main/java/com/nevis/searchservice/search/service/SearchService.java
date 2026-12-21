@@ -9,7 +9,10 @@ import com.nevis.searchservice.search.SearchResult;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
-/** Assembles the typed /search list: clients first, then documents. */
+/**
+ * Assembles the typed /search list: one page of clients, then documents on the first page only, so
+ * a later page makes no OpenAI call (DECISIONS.md, "Client search is ranked and paged").
+ */
 @Service
 public class SearchService {
 
@@ -22,13 +25,20 @@ public class SearchService {
     this.documentSearchService = documentSearchService;
   }
 
-  public SearchResult search(String q) {
+  public SearchResult search(String q, int clientOffset) {
+    var page = clientSearchService.search(q, clientOffset);
     Stream<SearchHit> clients =
-        clientSearchService.search(q).stream()
-            .map(match -> new ClientHit(match.client(), match.matchedFields()));
+        page.matches().stream().map(match -> new ClientHit(match.client(), match.matchedFields()));
+    int next = clientOffset + clientSearchService.pageSize();
+    Integer nextClientOffset = next < page.total() ? next : null;
+    if (clientOffset > 0) {
+      return new SearchResult(clients.toList(), false, page.total(), nextClientOffset);
+    }
     var documents = documentSearchService.search(q);
     return new SearchResult(
         Stream.concat(clients, documents.matches().stream().map(DocumentHit::new)).toList(),
-        documents.keywordOnly());
+        documents.keywordOnly(),
+        page.total(),
+        nextClientOffset);
   }
 }

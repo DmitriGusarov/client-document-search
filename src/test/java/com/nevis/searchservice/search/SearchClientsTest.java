@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import com.nevis.searchservice.TestDatabase;
 import com.nevis.searchservice.TestcontainersConfiguration;
+import com.nevis.searchservice.document.NewChunk;
+import com.nevis.searchservice.document.NewDocument;
+import com.nevis.searchservice.document.repository.DocumentRepository;
 import com.nevis.searchservice.fakeai.FakeOpenAi;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
@@ -14,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +37,7 @@ class SearchClientsTest {
   @Autowired private FakeOpenAi openAi;
   @Autowired private MockMvcTester mvc;
   @Autowired private JdbcClient jdbc;
+  @Autowired private DocumentRepository documents;
 
   private UUID john;
 
@@ -144,6 +149,94 @@ class SearchClientsTest {
         .containsExactlyElementsOf(expected.subList(0, Math.min(matching, 10)));
   }
 
+  /** DECISIONS.md, "Client search is ranked and paged". */
+  @Test
+  void ordersExactMatchesFirstThenWordStartsThenSubstringsThenByName() {
+    TestDatabase.empty(jdbc);
+    String joann = insert("Joann", "Able", "joann@x.com", null, new String[] {}).toString();
+    String annabel = insert("Annabel", "Zed", "annabel@x.com", null, new String[] {}).toString();
+    String annZulu = insert("Ann", "Zulu", "ann.z@x.com", null, new String[] {}).toString();
+    String annAlpha = insert("Ann", "Alpha", "ann.a@x.com", null, new String[] {}).toString();
+
+    assertThat(ids(search("ANN"))).containsExactly(annAlpha, annZulu, annabel, joann);
+  }
+
+  @Test
+  void ordersByTheSumOfEachWordsMatchKind() {
+    TestDatabase.empty(jdbc);
+    // "ann" exact + "z" at a word start beats "ann" and "z" both at word starts.
+    String annabel = insert("Annabel", "Zed", "annabel@x.com", null, new String[] {}).toString();
+    String ann = insert("Ann", "Zulu", "ann@x.com", null, new String[] {}).toString();
+
+    assertThat(ids(search("z ann"))).containsExactly(ann, annabel);
+  }
+
+  @ParameterizedTest(name = "q = {0}")
+  @ValueSource(strings = {"c++", "(mostly", "[x]", "a.b", "\\d"})
+  void findsAWordWithRegularExpressionCharactersLiterally(String q) {
+    TestDatabase.empty(jdbc);
+    String client =
+        insert("Dev", "Eloper", "dev@x.com", "c++ (mostly [x] a.b \\d", new String[] {}).toString();
+    insert("Other", "One", "other@x.com", "cxx mostly x axb d", new String[] {});
+
+    assertThat(ids(search(q))).containsExactly(client);
+  }
+
+  @ParameterizedTest(name = "{0} matching, offset {1}")
+  @CsvSource({
+    "21, 0, 10, 10",
+    "21, 10, 10, 20",
+    "21, 20, 1, ",
+    "21, 21, 0, ",
+    "20, 10, 10, ",
+    "19, 10, 9, "
+  })
+  void pagesTheClientsWithTheTotalAndALinkToTheNextPage(
+      int matching, int offset, int onPage, Integer nextOffset) {
+    TestDatabase.empty(jdbc);
+    List<String> expected = insertMatching(matching);
+
+    var result = search("capped", offset);
+
+    assertThat(ids(result)).containsExactlyElementsOf(expected.subList(offset, offset + onPage));
+    assertThat(result).hasHeader("X-Total-Clients", String.valueOf(matching));
+    if (nextOffset == null) {
+      assertThat(result).doesNotContainHeader("Link");
+    } else {
+      assertThat(result)
+          .hasHeader("Link", "</search?q=capped&client_offset=" + nextOffset + ">; rel=\"next\"");
+    }
+  }
+
+  @Test
+  void listsDocumentsOnTheFirstPageOnlyAndSkipsTheModelOnLaterPages() {
+    TestDatabase.empty(jdbc);
+    insertMatching(11);
+    documents.insert(
+        new NewDocument(
+            TestDatabase.insertClient(jdbc), "Note", "A capped fee.", null, null, List.of()),
+        List.of(
+            new NewChunk("content", 0, "A capped fee.", FakeOpenAi.vectorFor("A capped fee."))));
+
+    assertThat(types(search("capped", 0))).contains("client", "document");
+    assertThat(openAi.calls()).isEqualTo(1);
+
+    assertThat(types(search("capped", 10))).containsExactly("client");
+    assertThat(openAi.calls()).isEqualTo(1);
+  }
+
+  @ParameterizedTest(name = "client_offset = {0}")
+  @ValueSource(ints = {0, 1000})
+  void acceptsAClientOffsetFromZeroTo1000(int offset) {
+    assertThat(search("john", offset)).hasStatus(HttpStatus.OK);
+  }
+
+  @ParameterizedTest(name = "client_offset = {0}")
+  @ValueSource(ints = {-1, 1001})
+  void returns400WhenTheClientOffsetIsOutside0To1000(int offset) {
+    assertProblem400(search("john", offset));
+  }
+
   @Test
   void returns400WhenQIsMissing() {
     assertProblem400(mvc.get().uri("/search").exchange());
@@ -244,6 +337,28 @@ class SearchClientsTest {
     // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
     assertThat(result).doesNotContainHeader("X-Search-Mode");
     return result;
+  }
+
+  private MvcTestResult search(String q, int clientOffset) {
+    openAi.useDeterministic();
+    var result =
+        mvc.get()
+            .uri("/search")
+            .queryParam("q", q)
+            .queryParam("client_offset", String.valueOf(clientOffset))
+            .exchange();
+    // The query was embedded: the semantic leg ran and found nothing, rather than being skipped.
+    assertThat(result).doesNotContainHeader("X-Search-Mode");
+    return result;
+  }
+
+  private static List<String> types(MvcTestResult result) {
+    assertThat(result).hasStatus(HttpStatus.OK);
+    try {
+      return JsonPath.read(result.getResponse().getContentAsString(), "$[*].type");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private static List<String> ids(MvcTestResult result) {

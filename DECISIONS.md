@@ -4,6 +4,76 @@ One entry per important decision: what, why, what was rejected. Newest first.
 If a decision changes, add a new entry and mark the old one superseded
 instead of rewriting it.
 
+## 2026-12-21: Client search is ranked and paged (F11)
+
+- Decision: client hits are ordered by the sum, over the words of `q`, of
+  how each word matched its best field: 0 when a field equals the word
+  (case-insensitive), 1 when it starts a word in a field (at the start or
+  after a character that is not a letter or digit, so "NevisWealth" starts
+  a word in `john@neviswealth.com`), 2 when it is inside a word; then last
+  name, first name, id. `GET /search` takes `client_offset` (0 to 1,000,
+  default 0) and returns 10 clients from there. Every response carries
+  `X-Total-Clients`, and `Link: </search?q=...&client_offset=N>;
+  rel="next"` when more clients match. Documents come on the first page
+  only; a later page lists clients alone and makes no OpenAI call.
+- Reason: the review (finding 2) showed "NevisWealth" returning ten
+  earlier test clients named Doe and not the wanted client, because the
+  cap of 10 was applied in name order with no way to see the rest. Ranking
+  puts an exact name or email first; paging and the total make every match
+  reachable and say when the list was cut. The human chose pagination over
+  a "truncated" header alone.
+- Rejected alternative, and why: a separate `GET /clients?q=` endpoint
+  (beyond the brief's API surface); a body that wraps the list with paging
+  fields (breaks the brief's list response; headers keep it); paging the
+  documents too (they are fused and capped at 20, and every page would pay
+  for an embedding); `pg_trgm` similarity as the order (needs the extension
+  and an index for a demo-sized table; it stays the scaling step).
+- Constraint this creates: the offset is capped at 1,000, so at most 1,010
+  clients are reachable for one query; a narrower query is the way past
+  that. The total costs a count over the matching clients on every search.
+
+## 2026-12-21: Semantic candidates are documents (F11)
+
+- Decision: the semantic leg reads the 500 nearest chunks from the HNSW
+  index (`app.search.vector-chunk-scan`), groups them by document, and
+  keeps the 50 nearest documents (`app.search.vector-candidates`), each
+  with its nearest chunk of either kind and its nearest content chunk for
+  the snippet. Ranking, the threshold and RRF are unchanged.
+- Reason: the review (finding 5) found that the 50 candidates were chunks,
+  so one document at the 100,000-character limit (about 70 chunks) could
+  fill them and push every other document out of the semantic leg.
+- Rejected alternative, and why: capping chunks per document at insert
+  time (loses recall inside long documents); `DISTINCT ON` over the whole
+  table (no index, a full scan per search).
+- Constraint this creates: 500 chunks hold at least seven documents of the
+  maximum length, so the leg can still miss a document only when more than
+  seven very long documents all lie nearer the query. The scan is a
+  setting, not a guarantee.
+
+## 2026-12-21: What the similarity threshold can and cannot show (F11)
+
+This adds to "Semantic search and fusion details (F8)" without changing
+it.
+
+- Decision: the 0.25 threshold stays, and its evidence is stated for what
+  it is: six recorded queries over five corpus documents, with a margin of
+  about 0.03 on each side. Enrichment is nondeterministic, so every
+  re-seed produces a different profile chunk and moves the scores; the
+  review saw the passport cross the line for "address proof" and the bank
+  statement fall under it for "identity document" on fresh seeds. The
+  recorded test is a regression guard for the brief's examples, not a
+  measure of precision or recall.
+- Reason: the review (finding 4) showed that the live system already
+  crosses the threshold in both directions between seeds.
+- Rejected alternative, and why: lowering the threshold to a floor that
+  rarely decides (more noise in every result list); calibrating on 30 or
+  more labelled queries (the right step for production, but it needs a
+  labelled set this assignment does not have).
+- Constraint this creates: whether a borderline document is a semantic hit
+  can change between seeds. The production path is a labelled query set
+  with precision and recall per threshold, re-run after every change to the
+  chunking, the prompt or a model.
+
 ## 2026-12-21: Length limits and NUL in request fields (F10)
 
 - Decision:

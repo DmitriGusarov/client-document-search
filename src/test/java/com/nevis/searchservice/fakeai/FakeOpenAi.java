@@ -191,6 +191,25 @@ public final class FakeOpenAi {
     return vector;
   }
 
+  /**
+   * A unit vector between the query and an unrelated text's vector, for tests that need a known
+   * similarity order: the more weight on the other text, the less similar to the query.
+   */
+  public static float[] near(float[] query, String other, double weight) {
+    float[] noise = vectorFor(other);
+    float[] mixed = new float[query.length];
+    double norm = 0;
+    for (int i = 0; i < query.length; i++) {
+      mixed[i] = (float) ((1 - weight) * query[i] + weight * noise[i]);
+      norm += mixed[i] * mixed[i];
+    }
+    float scale = (float) (1 / Math.sqrt(norm));
+    for (int i = 0; i < mixed.length; i++) {
+      mixed[i] *= scale;
+    }
+    return mixed;
+  }
+
   private static long seed(String text) {
     try {
       byte[] hash =

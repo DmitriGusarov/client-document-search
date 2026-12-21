@@ -94,13 +94,17 @@ public class DocumentRepository {
   }
 
   /**
-   * The semantic leg: the chunks nearest to the vector by cosine distance, through the HNSW index.
-   * hnsw.ef_search, the size of the candidate list the index search keeps, is set for this
-   * transaction only (DECISIONS.md, "Chunked embeddings"). set_config takes text, and SET LOCAL
-   * takes no bind parameter.
+   * The semantic leg: the documents nearest to the vector, each with its nearest chunk of either
+   * kind and its nearest content chunk (one row when that is the same chunk), nearest first. The
+   * chunkScan nearest chunks come from the HNSW index and are then grouped, so a long document with
+   * many near chunks takes one candidate place, not all of them (DECISIONS.md, "Semantic candidates
+   * are documents"). hnsw.ef_search, the size of the candidate list the index search keeps, is set
+   * for this transaction only (DECISIONS.md, "Chunked embeddings"). set_config takes text, and SET
+   * LOCAL takes no bind parameter.
    */
   @Transactional(readOnly = true)
-  public List<NearestChunk> nearestChunks(float[] vector, int candidates, int efSearch) {
+  public List<NearestChunk> nearestChunks(
+      float[] vector, int documents, int chunkScan, int efSearch) {
     jdbc.sql("SELECT set_config('hnsw.ef_search', CAST(? AS text), true)")
         .param(efSearch)
         .query(String.class)
@@ -108,12 +112,33 @@ public class DocumentRepository {
     var query = new PGvector(vector);
     return jdbc.sql(
             """
-            SELECT document_id, kind, content, 1 - (embedding <=> ?) AS similarity
-            FROM document_chunks
-            ORDER BY embedding <=> ?
-            LIMIT ?
+            WITH scanned AS (
+              SELECT document_id, kind, content, embedding <=> ? AS distance
+              FROM document_chunks
+              ORDER BY embedding <=> ?
+              LIMIT ?
+            ), ranked AS (
+              SELECT *,
+                     row_number() OVER (PARTITION BY document_id ORDER BY distance)
+                       AS nearest_in_document,
+                     row_number() OVER (PARTITION BY document_id, kind ORDER BY distance)
+                       AS nearest_of_kind,
+                     min(distance) OVER (PARTITION BY document_id) AS document_distance
+              FROM scanned
+            ), documents AS (
+              SELECT document_id, document_distance,
+                     dense_rank() OVER (ORDER BY document_distance, document_id) AS document_rank
+              FROM ranked
+              WHERE nearest_in_document = 1
+            )
+            SELECT r.document_id, r.kind, r.content, 1 - r.distance AS similarity
+            FROM ranked r
+            JOIN documents d ON d.document_id = r.document_id
+            WHERE d.document_rank <= ?
+              AND (r.nearest_in_document = 1 OR (r.kind = 'content' AND r.nearest_of_kind = 1))
+            ORDER BY r.distance, r.document_id
             """)
-        .params(query, query, candidates)
+        .params(query, query, chunkScan, documents)
         .query((rs, rowNum) ->
             new NearestChunk(
                 rs.getObject("document_id", UUID.class),

@@ -84,13 +84,17 @@ expect "add a document with a blank title" 400 "$status"
 # The brief's client example: the domain of the email finds the client. The
 # second word, unique to this run, keeps earlier runs' John Does from filling
 # the cap of 10 and shows that every word must match.
-status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" \
+status=$(curl -sS -D "$HEADER_FILE" -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" \
   "$BASE_URL/search?q=NevisWealth%20$RUN_WORD")
 expect "search clients for NevisWealth" 200 "$status"
 grep -q "\"email\":\"$EMAIL\"" "$BODY_FILE" || fail \
   "search clients for NevisWealth: the client created above is not in the results" \
   "every word of q must match first name, last name, email or description" \
   "check the client search query in ClientRepository"
+grep -qiE '^x-total-clients: 1[[:space:]]*$' "$HEADER_FILE" || fail \
+  "search clients for NevisWealth: X-Total-Clients is not 1" \
+  "only the client created above has this run's word, and every search reports its client total" \
+  "check SearchController and the total in ClientRepository.search"
 
 # Keyword search: the invoice number finds the bill added above.
 status=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" "$BASE_URL/search?q=$INVOICE")
@@ -101,21 +105,21 @@ grep -q "\"type\":\"document\",\"id\":\"$DOCUMENT_ID\"" "$BODY_FILE" || fail \
   "check DocumentRepository.keywordRanking and the tsv built on insert"
 
 # The brief's document example: "address proof" finds a utility bill by meaning.
-# Every run adds the same bill, so on a long-lived database earlier runs' bills
-# can fill the cap of 20 and tie with this one: the step checks that the first
-# document is an electricity bill found by the semantic leg, not this run's id.
+# The step checks behaviour, not a ranking: some electricity bill is among the
+# documents and was found by the semantic leg. It need not be first (a better
+# utility bill may lead), and it need not be this run's bill: every run adds the
+# same bill, so on a long-lived database earlier runs' bills can fill the cap of
+# 20 and push this one out.
 status=$(curl -sS -D "$HEADER_FILE" -o "$BODY_FILE" -w '%{http_code}' "${HEADERS[@]}" "$BASE_URL/search?q=address%20proof")
 expect "search documents for address proof" 200 "$status"
 grep -qi '^x-search-mode:' "$HEADER_FILE" && fail \
   "search documents for address proof: the response says keyword-only" \
   "the query could not be embedded, so only the keyword leg ran" \
   "check that OPENAI_API_KEY is set in .env and the app log for the embedding error"
-FIRST_DOCUMENT=$(grep -o '"type":"document"[^}]*' "$BODY_FILE" | head -1)
-case "$FIRST_DOCUMENT" in
-  *'"title":"Electricity bill March"'*'"matched_by":["semantic"'*) ;;
-  *) fail "search documents for address proof: the first document is not a bill found by meaning" \
-    "the semantic leg should rank the bill first; got: ${FIRST_DOCUMENT:0:200}" \
-    "check app.search.similarity-threshold against the scores in DECISIONS.md (F8)" ;;
-esac
+grep -o '"type":"document"[^}]*' "$BODY_FILE" \
+  | grep '"title":"Electricity bill March"' | grep -q '"matched_by":\["semantic"' || fail \
+  "search documents for address proof: no electricity bill was found by meaning" \
+  "the semantic leg should find the bill; got: $(head -c 300 "$BODY_FILE")" \
+  "check app.search.similarity-threshold against the scores in DECISIONS.md (F8)"
 
 echo "e2e: all steps passed against $BASE_URL"
