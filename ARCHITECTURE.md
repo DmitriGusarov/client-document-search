@@ -84,7 +84,8 @@ Inside each domain dependencies point one way: `web -> service -> repository`.
   `ClientMatch`, `DocumentMatch`, `ClientHit`) live in the domain's root
   package, outside the layers. Every layer of the domain may use them, and
   other domains may use them through the services that return them. They
-  hold JDK types only: no Spring and no JDBC types.
+  hold JDK types and may carry Jackson and Swagger annotations, but no Spring
+  and no JDBC types.
 
 Between domains the direction is `search -> document -> client`, through
 services only. `ai` and `common` are leaves: domains use them, they use no
@@ -252,7 +253,7 @@ only to the text that is embedded.
    profile chunk counts for ranking only. Snippets follow this order: a
    document found by the keyword leg alone gets a `ts_headline` excerpt of
    its content, which shows the matched words; a semantic hit gets its best
-   `content` chunk among the 50 candidates, even one below the threshold
+   `content` chunk among the 500 scanned chunks, even one below the threshold
    (the threshold decides only whether the document is a semantic hit), or a
    `ts_headline` excerpt when it has no content chunk among them.
 6. `search`: clients first, then documents; documents only when

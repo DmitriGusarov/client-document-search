@@ -70,6 +70,10 @@ instead of rewriting it.
   maximum length, so the leg can still miss a document only when more than
   seven very long documents all lie nearer the query. The scan is a
   setting, not a guarantee.
+- Corrected 2026-12-22 (final review, finding 4): the chunk count depends on
+  the text. Measured at 100,000 characters: 50 chunks for English prose, 102
+  for German, 146 for rows of numbers, 293 for Chinese. So 500 chunks touch
+  about 10, 5, 4 and 2 such documents, not "at least seven".
 
 ## 2026-12-21: What the similarity threshold can and cannot show (F11)
 
@@ -151,6 +155,8 @@ it.
   takes more than 2 s, so a slow OpenAI degrades search quality rather than
   latency. The upload path is still synchronous; a queue is the production
   path (README).
+- Corrected 2026-12-22: "about 70 chunks" above is 50 to 293, depending on
+  the text (see "Semantic candidates are documents (F11)").
 
 ## 2026-12-21: Instance access through SSM, no SSH
 
@@ -454,6 +460,8 @@ it.
   `scp` (one more manual step per change).
 - Constraint this creates: the demo's public IP changes when the instance
   is stopped and started.
+- Corrected 2026-12-22: the demo has an Elastic IP (`docs/DEPLOY.md`), so its
+  address survives a stop and start.
 
 ## 2026-12-17: Access-key filter details (F2)
 
