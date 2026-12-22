@@ -172,6 +172,39 @@ class SearchClientsTest {
     assertThat(ids(search("z ann"))).containsExactly(ann, annabel);
   }
 
+  @Test
+  void ranksByEveryWordNotOnlyByTheBestMatchingOne() {
+    TestDatabase.empty(jdbc);
+    // "ann" equals both first names, so only "zu", inside a word or at its start, separates them.
+    String azure = insert("Ann", "Azure", "ann.a@x.com", null, new String[] {}).toString();
+    String zulu = insert("Ann", "Zulu", "ann.z@x.com", null, new String[] {}).toString();
+
+    assertThat(ids(search("ann zu"))).containsExactly(zulu, azure);
+  }
+
+  @Test
+  void ranksAFullEmailAsAnExactMatch() {
+    TestDatabase.empty(jdbc);
+    // The decoy, first by name, has the email at a word start of its description.
+    String decoy =
+        insert("Abe", "Abe", "abe@x.com", "john@x.com is his brother", new String[] {}).toString();
+    String owner = insert("John", "Zed", "john@x.com", null, new String[] {}).toString();
+
+    assertThat(ids(search("john@x.com"))).containsExactly(owner, decoy);
+  }
+
+  /** The case DECISIONS.md names: the email's domain starts a word after the "@". */
+  @Test
+  void ranksAnEmailDomainAsAWordStart() {
+    TestDatabase.empty(jdbc);
+    String inside =
+        insert("Abe", "Abe", "abe@oldneviswealth.com", null, new String[] {}).toString();
+    String wordStart =
+        insert("John", "Zed", "john@neviswealth.com", null, new String[] {}).toString();
+
+    assertThat(ids(search("NevisWealth"))).containsExactly(wordStart, inside);
+  }
+
   /**
    * Each word with regular expression characters starts a word in one client and sits inside a word
    * in the other, which sorts first by name. The decoy text before it matches the word read as an

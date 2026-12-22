@@ -219,6 +219,33 @@ class SearchHybridTest {
   }
 
   @Test
+  void findsAShortDocumentBehindALongOneWithMoreNearerChunksThanTheCandidateCount() {
+    // A grouping test, so planted vectors. No text has the query's word, so only the semantic leg
+    // can find the short document, whose chunk is 61st by distance: past the 50 candidates, inside
+    // the 500 scanned chunks.
+    openAi.useDeterministic();
+    var clientId = TestDatabase.insertClient(jdbc);
+    float[] query = FakeOpenAi.vectorFor("zeppelin");
+    List<NewChunk> longChunks = new ArrayList<>();
+    for (int i = 0; i < 60; i++) {
+      longChunks.add(
+          new NewChunk("content", i, "Long " + i, FakeOpenAi.near(query, "long " + i, 0.2)));
+    }
+    var longDocument =
+        documents.insert(
+            new NewDocument(clientId, "Long", "Long text.", null, null, List.of()), longChunks);
+    var shortDocument =
+        documents.insert(
+            new NewDocument(clientId, "Short", "Short text.", null, null, List.of()),
+            List.of(
+                new NewChunk("content", 0, "Short text.", FakeOpenAi.near(query, "short", 0.5))));
+
+    assertThat(documentHits(search("zeppelin")))
+        .extracting(hit -> hit.get("id"))
+        .containsExactly(longDocument.id().toString(), shortDocument.id().toString());
+  }
+
+  @Test
   void fallsBackToKeywordResultsWithinTheBudgetWhenTheQueryEmbeddingStalls(CapturedOutput output)
       throws IOException, InterruptedException {
     addTheCorpus();
@@ -247,7 +274,7 @@ class SearchHybridTest {
 
   /**
    * A pin, kept on purpose (docs/TESTING.md): no request tells 50 vector candidates from 49, a
-   * chunk scan of 500 from 50, RRF k 60 from 61 or a 2 s budget from 3 s, and without this test
+   * chunk scan of 500 from 499, RRF k 60 from 61 or a 2 s budget from 3 s, and without this test
    * those four defaults could change unnoticed.
    */
   @Test

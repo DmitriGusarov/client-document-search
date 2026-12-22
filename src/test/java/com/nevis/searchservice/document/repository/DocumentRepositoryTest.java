@@ -125,6 +125,27 @@ class DocumentRepositoryTest {
         .containsExactly(tuple("profile", "Profile"), tuple("content", "Near content"));
   }
 
+  @Test
+  void keepsADocumentByItsBestChunkWhenTheCandidatesAreCut() {
+    TestDatabase.empty(jdbc);
+    var clientId = TestDatabase.insertClient(jdbc);
+    float[] query = FakeOpenAi.vectorFor("the query");
+    UUID nearAndFar =
+        insert(
+            clientId,
+            List.of(
+                new NewChunk("content", 0, "Near", FakeOpenAi.near(query, "near", 0.1)),
+                new NewChunk("content", 1, "Far", FakeOpenAi.near(query, "far", 0.9))));
+    insert(
+        clientId,
+        List.of(new NewChunk("content", 0, "Between", FakeOpenAi.near(query, "between", 0.5))));
+
+    // One candidate place: the document with the nearest chunk gets it, whatever else it holds.
+    assertThat(nearestThroughTheIndex(query, 1))
+        .extracting(NearestChunk::documentId)
+        .containsExactly(nearAndFar);
+  }
+
   @ParameterizedTest(name = "{0} matching documents")
   @ValueSource(ints = {49, 50, 51})
   void returnsTheKeywordMatchesUpToTheCandidateCount(int stored) {
