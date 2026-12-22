@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +45,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ServiceUnavailableException.class)
   ProblemDetail handleServiceUnavailable(ServiceUnavailableException exception) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+  }
+
+  /** Thrown by Tomcat, not Spring, when the query string cannot be decoded, for example q=%zz. */
+  @ExceptionHandler(InvalidParameterException.class)
+  ProblemDetail handleMalformedQueryString() {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.BAD_REQUEST, "The query string is malformed.");
   }
 
   /**
