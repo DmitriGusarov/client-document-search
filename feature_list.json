@@ -438,7 +438,13 @@
         "2026-12-22 docs/review/2026-12-22-final.md, at ff312c4: NOT READY, one blocker (scripts/seed.sh is not executable in git)",
         "2026-12-22 fresh clone: ./init.sh exit 0; ./gradlew check --rerun-tasks exit 0, 289 tests, 0 failed; CI run 50861283672 green on ff312c4",
         "2026-12-22 separate compose project on port 18080: the README's requests, every documented status code, the start without a key, an OpenAI outage and ./scripts/e2e.sh",
-        "2026-12-22 12 mutations of the F10 and F11 code in scratch copies: 6 caught, 6 survived (findings 6 and 12)"
+        "2026-12-22 12 mutations of the F10 and F11 code in scratch copies: 6 caught, 6 survived (findings 6 and 12)",
+        "2026-12-22 fixes, findings 1, 2, 3, 5, 6, 8 and the README side of 7: ./gradlew check exit 0, 295 tests, 0 failed, 0 skipped",
+        "2026-12-22 finding 1: ./scripts/seed.sh ran directly from a clone on a Linux filesystem, 2 clients and 6 documents",
+        "2026-12-22 finding 5: MalformedQueryStringTest got 500 before the handler and passes with it; on the compose stack q=%zz, q=%ff and q=a% return a 400 problem and log no ERROR",
+        "2026-12-22 finding 6: the five surviving mutations applied together in a scratch copy fail exactly the five new tests",
+        "2026-12-22 separate compose project on port 18080 with live OpenAI: the README's two POST commands, both brief searches as documented, ./scripts/e2e.sh all 9 steps",
+        "2026-12-22 open: finding 4 waits for the human's approval (DECISIONS.md, ARCHITECTURE.md); John Doe on the demo and the redeploy are the human's steps"
       ],
       "notes": [
         "Scope: a baseline on a fresh clone, the brief through the README, the 15 findings of 2026-12-21, the diff 5183dcf..HEAD, seven leads, repo hygiene, interview questions",

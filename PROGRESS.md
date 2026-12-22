@@ -5,15 +5,15 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Mark F12-test-and-architecture-gaps passing with its evidence".
+- Latest verified commit: "Answer a malformed query string with 400, not 500".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
-  feature-list validator, 289 tests). Needs Docker running for Testcontainers.
-- Active feature: none. Every feature through F12 is `passing`; the
-  review fixes the human chose are done (findings 12 and 13 left out by
-  choice). The EC2 demo
-  (eu-north-1, reached through SSM, no SSH) runs the code from before F10:
-  it needs a push, a redeploy and a re-seed (the corpus has a new
-  document).
+  feature-list validator, 295 tests). Needs Docker running for Testcontainers.
+- Active feature: T13-final-review. Findings 1 to 3 and 5 to 8 of
+  `docs/review/2026-12-22-final.md` are fixed in the repo; finding 4 waits
+  for the human's approval of its DECISIONS.md and ARCHITECTURE.md text.
+- The EC2 demo (eu-north-1, reached through SSM, no SSH) runs the code from
+  before F10. `ff312c4` is on `origin/main`; the T13 commits still need a
+  push, then the demo needs a redeploy and its missing data (next steps).
 - CI: green on main. Run #1 (50327586842, commit 3a69bc5) failed at
   `spotlessJavaCheck` because Spotless's formatter version depended on
   the Gradle daemon's JVM (17 here, 21 in CI); after the fix, run
@@ -57,7 +57,7 @@ session entries can be deleted once their content is in git history.
 
 ## In progress
 
-- none
+- [ ] T13-final-review: the text corrections of finding 4
 
 ## Known issues
 
@@ -70,12 +70,14 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. The human pushes and redeploys the demo. `seed.sh` skips a client that
+1. The human approves or rejects the finding 4 text; then T13 can close.
+2. The human pushes the T13 commits and redeploys the demo. `seed.sh` skips a client that
    already exists together with its documents, so on the seeded demo the
    new corpus document "Utility bill Q1" is added by hand: one
    `POST /clients/{Marco Bianchi's id}/documents` with its title and
-   content from `corpus.json`.
-2. Submit by 2026-12-23.
+   content from `corpus.json`. Then John Doe and his bill, with the two
+   `POST` requests in README "Examples" (README "Demo" says they are there).
+3. Submit by 2026-12-23.
 
 ## Human to-dos
 
@@ -93,6 +95,16 @@ These need the human, not the agent:
    key. The key never goes into the repo.
 
 ## Session log
+
+### 2026-12-22: T13-final-review, fixes
+
+- Goal: the findings of `docs/review/2026-12-22-final.md`.
+- Completed: findings 1, 2, 3, 5, 6 and 8, and the repo side of 7.
+  Findings 9 to 16 left as the review advises.
+- Verification run and result: see T13 evidence in `feature_list.json`.
+- Risk or unresolved issue: `./gradlew check` next to a compose stack
+  swaps on this machine and takes over 8 minutes; run them in turn.
+- Next best step: the human's answer on finding 4.
 
 ### 2026-12-21: F12-test-and-architecture-gaps
 
