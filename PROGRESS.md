@@ -5,12 +5,12 @@ session entries can be deleted once their content is in git history.
 
 ## Current verified state
 
-- Latest verified commit: "Answer a malformed query string with 400, not 500".
+- Latest verified commit: "Fix what the qa-pilot audit found in the T13 tests".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 295 tests). Needs Docker running for Testcontainers.
-- Active feature: T13-final-review. Findings 1 to 8 of
+- Active feature: none. T13-final-review is `passing`: findings 1 to 8 of
   `docs/review/2026-12-22-final.md` are fixed in the repo; `docs/brief.md`
-  replaced the PDF (finding 16). Open: the qa-pilot audit of the new tests.
+  replaced the PDF (finding 16), and qa-pilot audited the new tests.
 - The EC2 demo (eu-north-1, reached through SSM, no SSH) runs the code from
   before F10. `ff312c4` is on `origin/main`; the T13 commits still need a
   push, then the demo needs a redeploy and its missing data (next steps).
@@ -55,9 +55,12 @@ session entries can be deleted once their content is in git history.
       its own service, limits on both sides, fixed ids in order tests,
       production leftovers (evidence in `feature_list.json`)
 
+- [x] T13-final-review: `docs/review/2026-12-22-final.md`, its findings 1
+      to 8 and 16 (evidence in `feature_list.json`)
+
 ## In progress
 
-- [ ] T13-final-review: the qa-pilot audit of the tests added in T13
+- none
 
 ## Known issues
 
@@ -70,14 +73,13 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. Run the qa-pilot audit of the T13 tests; then T13 can close.
-2. The human pushes the T13 commits and redeploys the demo. `seed.sh` skips a client that
+1. The human pushes the T13 commits and redeploys the demo. `seed.sh` skips a client that
    already exists together with its documents, so on the seeded demo the
    new corpus document "Utility bill Q1" is added by hand: one
    `POST /clients/{Marco Bianchi's id}/documents` with its title and
    content from `corpus.json`. Then John Doe and his bill, with the two
    `POST` requests in README "Examples" (README "Demo" says they are there).
-3. Submit by 2026-12-23.
+2. Submit by 2026-12-23.
 
 ## Human to-dos
 
@@ -103,8 +105,9 @@ These need the human, not the agent:
   Markdown (16). Findings 9 to 15 left as the review advises.
 - Verification run and result: see T13 evidence in `feature_list.json`.
 - Risk or unresolved issue: `./gradlew check` next to a compose stack
-  swaps on this machine and takes over 8 minutes; run them in turn.
-- Next best step: the qa-pilot audit, then the push and the redeploy.
+  or a second full suite swaps on this machine and runs over 8 minutes;
+  run them in turn.
+- Next best step: the push, the redeploy and the submission.
 
 ### 2026-12-21: F12-test-and-architecture-gaps
 

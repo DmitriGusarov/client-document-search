@@ -433,7 +433,7 @@
         "docs/review/2026-12-22-final.md exists and covers every check listed in notes",
         "after the fixes: ./gradlew check, and ./scripts/e2e.sh against a compose stack"
       ],
-      "state": "active",
+      "state": "passing",
       "evidence": [
         "2026-12-22 docs/review/2026-12-22-final.md, at ff312c4: NOT READY, one blocker (scripts/seed.sh is not executable in git)",
         "2026-12-22 fresh clone: ./init.sh exit 0; ./gradlew check --rerun-tasks exit 0, 289 tests, 0 failed; CI run 50861283672 green on ff312c4",
@@ -445,7 +445,8 @@
         "2026-12-22 finding 6: the five surviving mutations applied together in a scratch copy fail exactly the five new tests",
         "2026-12-22 separate compose project on port 18080 with live OpenAI: the README's two POST commands, both brief searches as documented, ./scripts/e2e.sh all 9 steps",
         "2026-12-22 finding 4: corrected in DECISIONS.md and ARCHITECTURE.md with the human's approval; finding 16: docs/brief.pdf replaced by docs/brief.md without the company or its employees, at the human's request (the PDF stays in git history)",
-        "2026-12-22 open: the qa-pilot audit of the new tests; John Doe on the demo and the redeploy are the human's steps"
+        "2026-12-22 qa-pilot audit (docs/qa/audit-report-T13.md): no Critical or Important finding held, four small ones fixed; ./gradlew check exit 0, 295 tests; two further mutations fail exactly the two expected tests",
+        "2026-12-22 left to the human: John Doe on the demo and the redeploy are the human's steps"
       ],
       "notes": [
         "Scope: a baseline on a fresh clone, the brief through the README, the 15 findings of 2026-12-21, the diff 5183dcf..HEAD, seven leads, repo hygiene, interview questions",
