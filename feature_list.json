@@ -1,6 +1,6 @@
 {
   "project": "client-document-search",
-  "last_updated": "2026-12-18",
+  "last_updated": "2026-12-22",
   "features": [
     {
       "id": "F1-create-client",
@@ -421,6 +421,30 @@
         "From docs/review/2026-12-21.md: findings 8, 11b-11e, 14 and 15",
         "Scope: the human decided a web layer calls only its own domain's service; ARCHITECTURE.md and a rule say so",
         "Out of scope, by the human's choice: findings 12 (one shared Postgres container) and 13 (test helpers)"
+      ]
+    },
+    {
+      "id": "T13-final-review",
+      "priority": 14,
+      "area": "review",
+      "title": "Final review before submission",
+      "behavior": "A fresh session that wrote none of the code decides whether the repo is ready to submit, writes docs/review/2026-12-22-final.md with the verdict first, and then fixes only the findings the human names.",
+      "verification": [
+        "docs/review/2026-12-22-final.md exists and covers every check listed in notes",
+        "after the fixes: ./gradlew check, and ./scripts/e2e.sh against a compose stack"
+      ],
+      "state": "active",
+      "evidence": [
+        "2026-12-22 docs/review/2026-12-22-final.md, at ff312c4: NOT READY, one blocker (scripts/seed.sh is not executable in git)",
+        "2026-12-22 fresh clone: ./init.sh exit 0; ./gradlew check --rerun-tasks exit 0, 289 tests, 0 failed; CI run 50861283672 green on ff312c4",
+        "2026-12-22 separate compose project on port 18080: the README's requests, every documented status code, the start without a key, an OpenAI outage and ./scripts/e2e.sh",
+        "2026-12-22 12 mutations of the F10 and F11 code in scratch copies: 6 caught, 6 survived (findings 6 and 12)"
+      ],
+      "notes": [
+        "Scope: a baseline on a fresh clone, the brief through the README, the 15 findings of 2026-12-21, the diff 5183dcf..HEAD, seven leads, repo hygiene, interview questions",
+        "Scope: findings 12 and 13 of 2026-12-21 stay out by the human's choice",
+        "Scope: phase 2 fixes only what the human names, one commit each, no refactoring",
+        "Test first: none for the review; phase 2 follows docs/TESTING.md"
       ]
     }
   ]
