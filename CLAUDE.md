@@ -2,7 +2,7 @@
 
 A REST service for wealth advisors: register clients, attach documents to
 them, and search across both with one query (Nevis backend home assignment,
-`docs/brief.pdf`). Client search is lexical; document search is hybrid
+`docs/brief.md`). Client search is lexical; document search is hybrid
 (semantic plus keyword) over OpenAI embeddings.
 Stack: Java 21, Spring Boot 4.2, Spring AI 2.1 (OpenAI), springdoc-openapi 3,
 Postgres with pgvector, Flyway, Gradle Kotlin DSL, JUnit 5, Testcontainers,
@@ -103,7 +103,7 @@ any change that crosses component boundaries.
   browser modes). Read before running a qa-pilot skill.
 - `docs/DEPLOY.md`: the EC2 demo and its human-only steps. Read before
   any deploy step.
-- `docs/brief.pdf`: the assignment. Read when a requirement is unclear.
+- `docs/brief.md`: the assignment. Read when a requirement is unclear.
 
 ## Definition of done
 

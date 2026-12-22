@@ -1,5 +1,5 @@
 # Test Plan: F6-client-search
-> Source: `feature_list.json` F6; docs/brief.pdf ("NevisWealth" finds
+> Source: `feature_list.json` F6; docs/brief.md ("NevisWealth" finds
 > john.doe@neviswealth.com); DECISIONS.md "Client search is lexical",
 > "`/search` returns one typed list"; ARCHITECTURE.md "Request flows"
 > (`GET /search?q=` steps 1-2, 6), "Errors", "Configuration". Depth:

@@ -320,7 +320,7 @@
         "2026-12-21 the same review: 67 mutations applied in scratch clones, 61 made the tests fail (RRF, escaping, snippets, error mapping, the creation order, the fallback), 6 survived and are findings 7 and 8; the working tree was never mutated"
       ],
       "notes": [
-        "Scope: every brief requirement (docs/brief.pdf), with evidence",
+        "Scope: every brief requirement (docs/brief.md), with evidence",
         "Scope: every rule in docs/ENGINEERING-RULES.md and every boundary in ARCHITECTURE.md",
         "Scope: the whole test suite, with qa-pilot's audit",
         "Scope: whether the tests catch real defects: break core logic deliberately (RRF, escaping, snippets, error mapping, the creation order, the fallback) and confirm a test fails each time",
@@ -444,7 +444,8 @@
         "2026-12-22 finding 5: MalformedQueryStringTest got 500 before the handler and passes with it; on the compose stack q=%zz, q=%ff and q=a% return a 400 problem and log no ERROR",
         "2026-12-22 finding 6: the five surviving mutations applied together in a scratch copy fail exactly the five new tests",
         "2026-12-22 separate compose project on port 18080 with live OpenAI: the README's two POST commands, both brief searches as documented, ./scripts/e2e.sh all 9 steps",
-        "2026-12-22 open: finding 4 waits for the human's approval (DECISIONS.md, ARCHITECTURE.md); John Doe on the demo and the redeploy are the human's steps"
+        "2026-12-22 finding 4: corrected in DECISIONS.md and ARCHITECTURE.md with the human's approval; finding 16: docs/brief.pdf replaced by docs/brief.md without the company or its employees, at the human's request (the PDF stays in git history)",
+        "2026-12-22 open: the qa-pilot audit of the new tests; John Doe on the demo and the redeploy are the human's steps"
       ],
       "notes": [
         "Scope: a baseline on a fresh clone, the brief through the README, the 15 findings of 2026-12-21, the diff 5183dcf..HEAD, seven leads, repo hygiene, interview questions",

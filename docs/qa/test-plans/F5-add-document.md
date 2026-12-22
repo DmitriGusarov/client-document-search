@@ -1,5 +1,5 @@
 # Test Plan: F5-add-document
-> Source: `feature_list.json` F5; docs/brief.pdf (`POST /clients/{id}/documents`,
+> Source: `feature_list.json` F5; docs/brief.md (`POST /clients/{id}/documents`,
 > `Document` schema); ARCHITECTURE.md "Errors", "Data model", "Request flows"
 > (`POST /clients/{id}/documents`), "Running without an OpenAI key",
 > "Configuration", "Tests"; DECISIONS.md "Enrich documents at indexing time",

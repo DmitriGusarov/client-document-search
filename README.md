@@ -2,7 +2,7 @@
 
 A REST service for wealth advisors: register clients, attach documents to
 them, and search both with one query. Built for the Nevis backend home
-assignment (`docs/brief.pdf`).
+assignment (`docs/brief.md`).
 
 - **Clients** are found by every word of the query in their first name, last
   name, email or description: "NevisWealth" finds

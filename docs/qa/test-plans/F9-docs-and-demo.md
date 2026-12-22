@@ -1,5 +1,5 @@
 # Test Plan: F9-docs-and-demo
-> Source: `feature_list.json` F9; `docs/brief.pdf` "Deliverables";
+> Source: `feature_list.json` F9; `docs/brief.md` "Deliverables";
 > DECISIONS.md "Full harness-rules process" (the README leads with the API
 > and the brief's examples), "`/search` returns one typed list", "External
 > embedding API (OpenAI)" (production path), "Demo is served over plain

@@ -8,9 +8,9 @@ session entries can be deleted once their content is in git history.
 - Latest verified commit: "Answer a malformed query string with 400, not 500".
 - Full verification (`./gradlew check`): passing (startup tests, ArchUnit,
   feature-list validator, 295 tests). Needs Docker running for Testcontainers.
-- Active feature: T13-final-review. Findings 1 to 3 and 5 to 8 of
-  `docs/review/2026-12-22-final.md` are fixed in the repo; finding 4 waits
-  for the human's approval of its DECISIONS.md and ARCHITECTURE.md text.
+- Active feature: T13-final-review. Findings 1 to 8 of
+  `docs/review/2026-12-22-final.md` are fixed in the repo; `docs/brief.md`
+  replaced the PDF (finding 16). Open: the qa-pilot audit of the new tests.
 - The EC2 demo (eu-north-1, reached through SSM, no SSH) runs the code from
   before F10. `ff312c4` is on `origin/main`; the T13 commits still need a
   push, then the demo needs a redeploy and its missing data (next steps).
@@ -57,7 +57,7 @@ session entries can be deleted once their content is in git history.
 
 ## In progress
 
-- [ ] T13-final-review: the text corrections of finding 4
+- [ ] T13-final-review: the qa-pilot audit of the tests added in T13
 
 ## Known issues
 
@@ -70,7 +70,7 @@ session entries can be deleted once their content is in git history.
 
 ## Next steps
 
-1. The human approves or rejects the finding 4 text; then T13 can close.
+1. Run the qa-pilot audit of the T13 tests; then T13 can close.
 2. The human pushes the T13 commits and redeploys the demo. `seed.sh` skips a client that
    already exists together with its documents, so on the seeded demo the
    new corpus document "Utility bill Q1" is added by hand: one
@@ -99,12 +99,12 @@ These need the human, not the agent:
 ### 2026-12-22: T13-final-review, fixes
 
 - Goal: the findings of `docs/review/2026-12-22-final.md`.
-- Completed: findings 1, 2, 3, 5, 6 and 8, and the repo side of 7.
-  Findings 9 to 16 left as the review advises.
+- Completed: findings 1 to 6 and 8, the repo side of 7, and the brief as
+  Markdown (16). Findings 9 to 15 left as the review advises.
 - Verification run and result: see T13 evidence in `feature_list.json`.
 - Risk or unresolved issue: `./gradlew check` next to a compose stack
   swaps on this machine and takes over 8 minutes; run them in turn.
-- Next best step: the human's answer on finding 4.
+- Next best step: the qa-pilot audit, then the push and the redeploy.
 
 ### 2026-12-21: F12-test-and-architecture-gaps
 
