@@ -2,10 +2,6 @@
 
 Read when: writing a commit message, or deciding what goes into one commit.
 
-Taken from the Ikigai take-home (`DmitriGusarov/time-deposit-take-home-kata`):
-the rule in its `CLAUDE.md`, and the conventions its 62 commits actually
-follow.
-
 ## What goes into a commit
 
 - One logical change per commit. Tests pass at every commit.
@@ -17,7 +13,7 @@ follow.
 ## Subject line
 
 - Imperative mood, sentence case, no trailing period.
-- At most 72 characters (the Ikigai commits stayed under 70).
+- At most 72 characters.
 - No type prefixes such as `feat:` or `fix:`. Plain words that say the
   outcome: "Test the day before, at and after every interest boundary",
   "Give TimeDepositApiIT its own test data".

@@ -59,10 +59,12 @@ curl -s -X POST localhost:8080/clients -H 'Content-Type: application/json' -d '{
 }
 ```
 
-Add a document (takes a few seconds: one LLM call and the embeddings):
+Add a document to that client, with the `id` from your own response (takes
+a few seconds: one LLM call and the embeddings):
 
 ```bash
-curl -s -X POST localhost:8080/clients/44a55837-ebb9-4997-ba0f-a9179b7a57c9/documents \
+CLIENT_ID='<id from the response above>'
+curl -s -X POST "localhost:8080/clients/$CLIENT_ID/documents" \
   -H 'Content-Type: application/json' -d '{"title": "Utility bill",
   "content": "Stadtwerke Muenchen. Customer: John Doe, Leopoldstrasse 12, 80802 Muenchen. Gas and electricity for February. Amount due: EUR 94.20."}'
 ```
@@ -187,7 +189,7 @@ password in its volume.
 `./gradlew check` needs Docker (Testcontainers runs Postgres with pgvector)
 and never calls OpenAI: the fake models replay recorded OpenAI outputs from
 `src/test/resources/fixtures/openai-recordings.json`, so both brief examples
-are proven on real embeddings, offline. About 200 tests: unit tests for
+are proven on real embeddings, offline. Almost 300 tests: unit tests for
 fusion, ranking, snippets, chunking and escaping, integration tests per
 endpoint behaviour, ArchUnit layer rules. See `docs/TESTING.md`.
 
@@ -198,6 +200,10 @@ seeded with `scripts/seed.sh`, and Swagger UI is at
 `<demo-url>/swagger-ui.html`. In Swagger UI, press **Authorize** and paste
 the key; with curl, add `-H 'X-API-Key: <key>'`. To run the golden journey
 against it: `./scripts/e2e.sh <demo-url> <key>`.
+
+John Doe and his utility bill, the brief's example, are not part of
+`seed.sh`: they were added with the two `POST` requests under "Examples".
+Clients named John Doe with an `e2e-...` email come from runs of `e2e.sh`.
 
 The demo is plain HTTP on one EC2 instance, as no domain is available for a
 TLS certificate: the key travels in clear text. It is a demo-only key over
@@ -254,7 +260,7 @@ The demo is deliberately small. For real client data:
   status field would return at once and retry OpenAI failures.
 
 Next steps: authorization per advisor (a client belongs to an advisor),
-GET and DELETE endpoints, pagination, recalibrating the threshold on real
+GET and DELETE endpoints, paging for documents, recalibrating the threshold on real
 queries, and an evaluation set for search quality.
 
 ## How this repo was built
@@ -265,14 +271,15 @@ repo on purpose:
 - `CLAUDE.md`: the agent's rules: hard constraints (never read `.env`,
   default tests never call OpenAI, never weaken a test), human-only actions
   (pushes, deploys, recording fixtures), the definition of done.
-- `feature_list.json`: the only source of scope, nine features worked one
-  at a time, each with its verification commands and the evidence that they
-  passed.
+- `feature_list.json`: the only source of scope, twelve features and two
+  reviews worked one at a time, each with its verification commands and the
+  evidence that they passed.
 - `PROGRESS.md`, `DECISIONS.md`, `docs/failure-log.md`: the state between
   sessions, the reasons behind each choice, and every failed or reworked
   step.
-- Each feature with code started with a test plan reviewed against the
-  requirements (`docs/qa/test-plans/`), was built test-first, then audited
+- F1 to F9 each started with a test plan reviewed against the requirements
+  (`docs/qa/test-plans/`); F10 to F12 started from the findings of an
+  independent review (`docs/review/`). Code was built test-first, then audited
   by independent reviewer agents (the `docs/qa/audit-report*.md` files) and
   checked by mutation testing: the core logic was deliberately broken in
   throwaway copies to prove that a test fails.
