@@ -626,12 +626,12 @@ it.
   similarity threshold, or a `ts_headline` excerpt when it has none among
   them. A
   missing, empty or whitespace-only `q` returns 400.
-- Reason: the brief types the response as an array of objects, and Grigory
-  Sobko confirmed on 2026-12-17 that type plus matched entity is the
-  preferred shape. Client and document scores are not comparable, so the two
+- Reason: the brief types the response as an array of objects, and the
+  assignment's contact confirmed on 2026-12-17 that type plus matched entity
+  is the preferred shape. Client and document scores are not comparable, so the two
   groups are ordered separately.
 - Rejected alternative, and why: results grouped as `{clients, documents}`
-  (does not match the brief's array; Grigory preferred the typed list); one
+  (does not match the brief's array; the contact preferred the typed list); one
   ranking across both types (no shared score).
 - Constraint this creates: the body has no envelope, so search metadata goes
   in response headers (see the keyword-only fallback under hybrid search).
@@ -821,8 +821,8 @@ and "SSH from one IP" in the constraint no longer hold. The rest stands.
   dimensions) and enrichment from a small OpenAI chat model, both through
   Spring AI.
 - Reason: Nevis asks for a simple solution; an external API is the simplest
-  to build and gives better quality than a small local model. Grigory Sobko
-  confirmed on 2026-12-17 that an external provider is fine.
+  to build and gives better quality than a small local model. The
+  assignment's contact confirmed on 2026-12-17 that an external provider is fine.
 - Rejected alternative, and why: a local ONNX model in the JVM via Spring AI
   Transformers (heavier image, weaker quality, chunk length limits).
 - Constraint this creates: running the project needs an API key (via `.env`,
