@@ -16,8 +16,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 
 /**
- * Tomcat decodes the query string and MockMvc does not, so only a real server shows this error. The
- * same annotations as AccessKeyFilterTest, so this reuses its cached context and container.
+ * MockMvc decodes the query string itself, without Tomcat, so only a real server shows this error.
+ * The same annotations as AccessKeyFilterTest, so this reuses its cached context and container.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(
@@ -42,7 +42,7 @@ class MalformedQueryStringTest {
       assertThat(response.statusCode()).isEqualTo(400);
       assertThat(response.headers().firstValue("Content-Type"))
           .hasValue(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-      assertThat(response.body()).contains("The query string is malformed.");
+      assertThat(response.body()).contains("The request parameters cannot be read.");
     }
   }
 }

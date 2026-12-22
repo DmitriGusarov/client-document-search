@@ -130,15 +130,20 @@ class DocumentRepositoryTest {
     TestDatabase.empty(jdbc);
     var clientId = TestDatabase.insertClient(jdbc);
     float[] query = FakeOpenAi.vectorFor("the query");
+    // The expected document gets the larger id, so an order by id alone would pick the other one.
     UUID nearAndFar =
+        moved(
+            insert(
+                clientId,
+                List.of(
+                    new NewChunk("content", 0, "Near", FakeOpenAi.near(query, "near", 0.1)),
+                    new NewChunk("content", 1, "Far", FakeOpenAi.near(query, "far", 0.9)))),
+            2);
+    moved(
         insert(
             clientId,
-            List.of(
-                new NewChunk("content", 0, "Near", FakeOpenAi.near(query, "near", 0.1)),
-                new NewChunk("content", 1, "Far", FakeOpenAi.near(query, "far", 0.9))));
-    insert(
-        clientId,
-        List.of(new NewChunk("content", 0, "Between", FakeOpenAi.near(query, "between", 0.5))));
+            List.of(new NewChunk("content", 0, "Between", FakeOpenAi.near(query, "between", 0.5)))),
+        1);
 
     // One candidate place: the document with the nearest chunk gets it, whatever else it holds.
     assertThat(nearestThroughTheIndex(query, 1))

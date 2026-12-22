@@ -47,11 +47,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
   }
 
-  /** Thrown by Tomcat, not Spring, when the query string cannot be decoded, for example q=%zz. */
+  /** Thrown by Tomcat, not Spring, when it cannot read the parameters, for example q=%zz. */
   @ExceptionHandler(InvalidParameterException.class)
-  ProblemDetail handleMalformedQueryString() {
+  ProblemDetail handleUnreadableParameters() {
     return ProblemDetail.forStatusAndDetail(
-        HttpStatus.BAD_REQUEST, "The query string is malformed.");
+        HttpStatus.BAD_REQUEST, "The request parameters cannot be read.");
   }
 
   /**

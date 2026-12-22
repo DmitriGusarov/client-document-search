@@ -72,7 +72,8 @@ rows. Each feature that changes the API extends `e2e.sh`.
   `SearchHybridTest.bindsTheSearchDefaults`, stays because without it a
   mutation run showed four defaults no request distinguishes (vector
   candidates, chunk scan, RRF k, the query embedding budget) changing
-  with every test green.
+  with every test green. Since T13 a chunk scan of 50 fails another test
+  too; a small step, such as 499, still fails only the pin.
 - No redundant tests: each one must be able to catch a defect the others
   miss.
 
